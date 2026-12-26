@@ -25,7 +25,13 @@ Completion rate is completed tasks divided by total tasks in the selected period
 
 List surfaces are paginated with limit and offset. Default limit is 20. Max limit is 100.
 
-Server actions throw a DomainError with code and message. Validation happens at the boundary with zod.
+Server actions accept unknown input, validate it with zod at the boundary, and return ActionResult<T>. They do not throw across the action boundary. Adapters throw DomainError; runApi converts DomainError or unexpected failures into `{ ok: false, error }`.
+
+### ActionResult and DomainError
+
+`ActionResult<T>` is either `{ ok: true, data: T }` or `{ ok: false, error: DomainErrorShape }`. Server actions return this shape and components render `error.message` through `getApiErrorMessage`.
+
+`DomainErrorShape` contains a `DomainErrorCode`, a user-safe `message`, and optional `fieldErrors` keyed by field name. Codes are `UNAUTHENTICATED`, `FORBIDDEN`, `VALIDATION_ERROR`, `NOT_FOUND`, `INVALID_RELATION`, `CONFLICT`, `CONFIGURATION_ERROR`, and `DATABASE_ERROR`. `DomainError` carries the same shape and exposes `toJSON()`; unexpected errors map to `DATABASE_ERROR` with the action fallback message.
 
 Build order:
 identity → goals → tasks → analytics.
