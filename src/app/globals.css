@@ -399,6 +399,7 @@ button {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
   min-height: 100svh;
+  background: var(--color-paper);
 }
 
 .app-sidebar {
@@ -455,7 +456,7 @@ button {
   gap: var(--space-sm);
   min-height: 40px;
   padding: 0 var(--space-sm);
-  border-radius: var(--radius-md);
+  border-radius: 4px;
   color: var(--color-ink-2);
   font-size: var(--text-sm);
   text-decoration: none;
@@ -472,6 +473,7 @@ button {
 
 .sidebar-link.is-current {
   background: var(--color-accent-soft);
+  box-shadow: inset 2px 0 0 var(--color-accent);
   color: var(--color-ink);
   font-weight: var(--weight-medium);
 }
@@ -490,7 +492,9 @@ button {
 .sidebar-heading {
   margin: 0 0 var(--space-2xs) var(--space-sm);
   color: var(--color-subtle);
-  font-size: var(--text-xs);
+  font-family: var(--font-outlier);
+  font-size: 12px;
+  letter-spacing: 0.04em;
 }
 
 .sidebar-action {
@@ -628,13 +632,14 @@ button {
 
 .page-head h1 {
   font-size: var(--text-4xl);
+  letter-spacing: -0.03em;
   max-width: 24ch;
 }
 
 .page-lede {
   max-width: 68ch;
   margin-top: var(--space-sm);
-  color: var(--color-muted);
+  color: var(--color-ink-2);
   font-size: var(--text-lg);
 }
 
@@ -650,6 +655,7 @@ button {
   border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-pinned);
 }
 
 .panel + .panel {
@@ -891,6 +897,7 @@ button {
   border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+  box-shadow: var(--shadow-pinned);
 }
 
 .goal-card-head {
@@ -1137,8 +1144,9 @@ button {
 .guide-pane {
   padding: var(--space-lg);
   border: var(--rule-hair) solid var(--color-rule);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-2);
+  border-radius: var(--radius-lg);
+  background: var(--color-paper-2);
+  box-shadow: var(--shadow-pinned);
 }
 
 .today-pane h2,
@@ -1157,6 +1165,7 @@ button {
   padding: 0;
   border: 0;
   background: transparent;
+  box-shadow: none;
 }
 
 .today-list > .btn-quiet {
