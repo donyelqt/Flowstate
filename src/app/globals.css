@@ -450,8 +450,8 @@ button {
 .sidebar-close {
   display: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: var(--rule-hair) solid var(--color-rule-2);
   border-radius: var(--radius-md);
   background: var(--color-surface);
@@ -522,7 +522,7 @@ button {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 4px;
   color: var(--color-ink-2);
@@ -585,7 +585,10 @@ button {
 }
 
 .sidebar-signout {
+  display: inline-flex;
+  align-items: center;
   justify-self: start;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: transparent;

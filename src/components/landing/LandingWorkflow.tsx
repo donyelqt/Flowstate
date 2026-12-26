@@ -25,7 +25,7 @@ export function LandingWorkflow() {
           <h2 id="landing-workflow-title">How the pieces fit.</h2>
           <p>
             Set the outcome, mark the checkpoints, and give each piece of work a place. Then open
-            today&apos;s plan and start at the top.
+            today’s plan and start at the top.
           </p>
         </div>
         <ol className="landing-chain">
