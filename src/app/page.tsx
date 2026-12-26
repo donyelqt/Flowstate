@@ -1,10 +1,57 @@
+import Link from 'next/link';
+
+const pieces = [
+  {
+    term: 'Goal',
+    detail: 'An outcome with a deadline.',
+  },
+  {
+    term: 'Milestone',
+    detail: 'A checkpoint toward a goal, marked off in order.',
+  },
+  {
+    term: 'Task',
+    detail: 'Work under a goal, with a priority and an optional due date.',
+  },
+  {
+    term: 'Daily plan',
+    detail: 'Unfinished tasks due today or earlier, ordered by priority.',
+  },
+] as const;
+
 export default function HomePage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-8">
-      <h1 className="text-5xl font-semibold tracking-tight">Flowstate</h1>
-      <p className="max-w-md text-center text-neutral-400">
-        Turn goals into milestones, tasks, and a daily plan.
-      </p>
-    </main>
+    <div className="container overview">
+      <header className="overview-head">
+        <h1>Flowstate</h1>
+        <p className="overview-lede">Turn goals into milestones, tasks, and a daily plan.</p>
+      </header>
+
+      <div className="panels overview-surface">
+        <section className="today-pane" aria-labelledby="today-title">
+          <h2 id="today-title">Today</h2>
+          <p className="reading">0 due today</p>
+          <div className="today-empty">
+            <h3>Your day is clear.</h3>
+            <p>Unfinished tasks due today or earlier collect here, in priority order.</p>
+            <Link className="btn-primary" href="/goals">
+              Create a goal
+            </Link>
+          </div>
+        </section>
+
+        <section className="guide-pane" aria-labelledby="guide-title">
+          <h2 id="guide-title">How the pieces fit</h2>
+          <dl className="glossary">
+            {pieces.map(({ term, detail }) => (
+              <div className="glossary-row" key={term}>
+                <dt>{term}</dt>
+                <dd>{detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </div>
+    </div>
   );
 }
