@@ -1,23 +1,6 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-
-const samplePlan = [
-  {
-    title: 'Draft portfolio case study',
-    priority: 'High',
-    due: 'Today',
-  },
-  {
-    title: 'Outline this week’s runs',
-    priority: 'Medium',
-    due: 'Today',
-  },
-  {
-    title: 'Gather project screenshots',
-    priority: 'Low',
-    due: 'Today',
-  },
-] as const;
 
 type LandingHeroProps = {
   children?: ReactNode;
@@ -41,25 +24,42 @@ export function LandingHero({ children }: LandingHeroProps) {
           </div>
         </div>
 
-        <aside className="landing-sheet" aria-label="Sample daily plan">
-          <header className="landing-sheet-head">
-            <p>Sample daily plan</p>
-            <p>Ordered by priority</p>
-          </header>
-          <ul className="landing-sheet-list">
-            {samplePlan.map((task) => (
-              <li className="landing-sheet-row" key={task.title}>
-                <span className="landing-sheet-check" aria-hidden="true" />
-                <span className="landing-sheet-title">{task.title}</span>
-                <span className="landing-sheet-meta">
-                  {task.priority}
-                  <span aria-hidden="true"> / </span>
-                  {task.due}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </aside>
+        <div
+          className="landing-wall"
+          role="group"
+          aria-label="Real product captures from the signed-in demo"
+        >
+          <figure className="wall-capture wall-capture-wide">
+            <Image
+              src="/screenshots/overview.png"
+              alt="Flowstate Overview in the signed-in demo, showing five tasks due today and the glossary for goals, milestones, tasks, and the daily plan."
+              width={1180}
+              height={900}
+              priority
+            />
+            <figcaption>Overview</figcaption>
+          </figure>
+          <figure className="wall-capture">
+            <Image
+              src="/screenshots/goals.png"
+              alt="Flowstate Goals in the signed-in demo, showing active goals and status filters."
+              width={1180}
+              height={900}
+              loading="lazy"
+            />
+            <figcaption>Goals</figcaption>
+          </figure>
+          <figure className="wall-capture">
+            <Image
+              src="/screenshots/tasks.png"
+              alt="Flowstate Tasks in the signed-in demo, showing tasks with priorities and due dates."
+              width={1180}
+              height={900}
+              loading="lazy"
+            />
+            <figcaption>Tasks</figcaption>
+          </figure>
+        </div>
       </div>
     </section>
   );

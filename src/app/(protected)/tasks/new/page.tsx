@@ -29,10 +29,9 @@ export default async function NewTaskPage({ searchParams }: NewTaskPageProps) {
     const failure = toActionError(error, 'Could not load goals. Try again.');
 
     return (
-      <div className="container page">
+      <div className="page">
         <header className="page-head">
           <div>
-            <p className="eyebrow">Execute</p>
             <h1>New task</h1>
           </div>
           <div className="page-actions">
@@ -56,10 +55,9 @@ export default async function NewTaskPage({ searchParams }: NewTaskPageProps) {
     rawGoalId && goals.some((goal) => goal.id === rawGoalId) ? rawGoalId : undefined;
 
   return (
-    <div className="container page">
+    <div className="page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Execute</p>
           <h1>New task</h1>
           <p className="page-lede">
             Attach work to a goal or milestone, then set its priority and due date.

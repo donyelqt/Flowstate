@@ -45,11 +45,11 @@ export default async function OverviewPage() {
     dueTasks = page.items;
     dueTotal = page.total;
   } catch (error) {
-    loadError = toActionError(error, 'Could not load today\'s plan. Try again.').message;
+    loadError = toActionError(error, "Could not load today's plan. Try again.").message;
   }
 
   return (
-    <div className="container overview">
+    <div className="overview">
       <header className="overview-head">
         <h1>Flowstate</h1>
         <p className="overview-lede">Turn goals into milestones, tasks, and a daily plan.</p>

@@ -9,9 +9,8 @@ type ProtectedErrorProps = {
 
 export default function ProtectedError({ reset }: ProtectedErrorProps) {
   return (
-    <div className="container page">
+    <div className="page">
       <div className="panel error-state" role="alert">
-        <p className="eyebrow">Error</p>
         <h1>Something went wrong.</h1>
         <p>This view could not load. Try again, or return to the overview.</p>
         <div className="form-actions">

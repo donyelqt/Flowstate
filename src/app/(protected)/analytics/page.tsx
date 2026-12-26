@@ -27,10 +27,9 @@ export default async function AnalyticsPage() {
     const failure = toActionError(error, 'Could not load analytics. Try again.');
 
     return (
-      <div className="container page">
+      <div className="page">
         <header className="page-head">
           <div>
-            <p className="eyebrow">Measure</p>
             <h1>Analytics</h1>
           </div>
         </header>
@@ -46,14 +45,12 @@ export default async function AnalyticsPage() {
   }
 
   return (
-    <div className="container page">
+    <div className="page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Measure</p>
           <h1>Analytics</h1>
           <p className="page-lede">
-            Goal and task counts, completion rate, and the pace of work over the last 7 and 30
-            days.
+            Goal and task counts, completion rate, and the pace of work over the last 7 and 30 days.
           </p>
         </div>
         <div className="page-actions">

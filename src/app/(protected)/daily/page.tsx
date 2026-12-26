@@ -24,10 +24,9 @@ export default async function DailyPage() {
     const failure = toActionError(error, 'Could not load your daily plan. Try again.');
 
     return (
-      <div className="container page">
+      <div className="page">
         <header className="page-head">
           <div>
-            <p className="eyebrow">Today</p>
             <h1>Daily plan</h1>
           </div>
         </header>
@@ -43,10 +42,9 @@ export default async function DailyPage() {
   }
 
   return (
-    <div className="container page">
+    <div className="page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Today</p>
           <h1>Daily plan</h1>
           <p className="page-lede">
             {page.total} {page.total === 1 ? 'task is' : 'tasks are'} due today or earlier, ordered

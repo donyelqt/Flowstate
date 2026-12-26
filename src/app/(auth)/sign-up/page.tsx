@@ -5,7 +5,7 @@ import { DemoButton } from '@/components/auth/DemoButton';
 import { SignUpForm } from '@/components/auth/SignUpForm';
 
 export const metadata: Metadata = {
-  title: 'Create account · Flowstate',
+  title: 'Create account - Flowstate',
   description: 'Create a Flowstate account to plan goals, milestones, tasks, and daily work.',
 };
 

@@ -35,7 +35,7 @@ test('sign-up validates input, creates an account, signs out, and signs in', asy
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
 
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
@@ -79,5 +79,5 @@ test('sign-in validates input and reports wrong credentials', async ({ page }) =
   await page.getByLabel('Password').fill('WrongPassword123!');
   await submit.click();
   await expect(page.getByText('Email or password is incorrect.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });

@@ -2,8 +2,6 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 
-import Nav from '@/components/Nav';
-
 import './globals.css';
 
 const hostGrotesk = localFont({
@@ -39,12 +37,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <div className="shell">
-          <Nav />
-          <main id="main" className="shell-main" tabIndex={-1}>
-            {children}
-          </main>
-        </div>
+        {children}
       </body>
     </html>
   );

@@ -10,10 +10,9 @@ export const metadata: Metadata = {
 
 export default function NewGoalPage() {
   return (
-    <div className="container page">
+    <div className="page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Plan</p>
           <h1>New goal</h1>
           <p className="page-lede">
             Name the outcome. Add a deadline so milestones and tasks have a target.
