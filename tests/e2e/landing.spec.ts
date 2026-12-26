@@ -39,3 +39,17 @@ test('signed-in visitors can reach Overview from the landing navigation', async 
   await expect(page).toHaveURL(/\/overview$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Flowstate' })).toBeVisible();
 });
+
+test('landing stays within the viewport on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Flowstate' })).toBeVisible();
+  await expect(page.locator('.landing-hero .btn-primary')).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+
+  expect(overflow).toBeLessThanOrEqual(0);
+});
