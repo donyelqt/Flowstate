@@ -427,6 +427,7 @@ button {
 }
 
 .sidebar-brand .brand {
+  min-height: 44px;
   font-size: var(--text-2xl);
 }
 
@@ -1901,6 +1902,7 @@ button {
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
+    min-height: 44px;
     color: var(--color-ink);
     font-size: var(--text-lg);
     font-weight: var(--weight-bold);
