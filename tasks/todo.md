@@ -25,12 +25,12 @@
 ## Task 2: Set up Supabase client, Drizzle schema for users, goals, milestones, tasks
 **Description:** Configure Supabase client, Drizzle ORM schema for users, goals, milestones, tasks, and generate migrations.
 **Acceptance criteria:**
-- [ ] Supabase client connects in development.
-- [ ] Drizzle schema defines users, goals, milestones, tasks.
-- [ ] Migration SQL is generated.
+- [x] Supabase client connects in development.
+- [x] Drizzle schema defines users, goals, milestones, tasks.
+- [x] Migration SQL is generated.
 **Verification:**
-- [ ] Inspect schema file.
-- [ ] Run migration command.
+- [x] Inspect schema file.
+- [x] Run migration command.
 **Dependencies:** Task 1
 **Files likely touched:**
 - `src/lib/supabase.ts`
