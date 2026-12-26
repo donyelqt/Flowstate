@@ -1,0 +1,38 @@
+import { drizzleAdapter } from '@better-auth/drizzle-adapter';
+import { betterAuth } from 'better-auth';
+import { nextCookies } from 'better-auth/next-js';
+
+import { getDb } from '@/server/db';
+import { accounts, sessions, users, verifications } from '@/server/db/schema';
+
+export function createAuth() {
+  return betterAuth({
+    secret: process.env.BETTER_AUTH_SECRET,
+    baseURL: process.env.BETTER_AUTH_URL,
+    database: drizzleAdapter(getDb(), {
+      provider: 'pg',
+      schema: {
+        user: users,
+        session: sessions,
+        account: accounts,
+        verification: verifications,
+      },
+    }),
+    emailAndPassword: {
+      enabled: true,
+    },
+    plugins: [nextCookies()],
+  });
+}
+
+export type Auth = ReturnType<typeof createAuth>;
+
+const globalForAuth = globalThis as unknown as { flowstateAuth?: Auth };
+
+export function getAuth(): Auth {
+  if (!globalForAuth.flowstateAuth) {
+    globalForAuth.flowstateAuth = createAuth();
+  }
+
+  return globalForAuth.flowstateAuth;
+}
