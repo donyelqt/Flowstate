@@ -86,10 +86,10 @@
 ## Task 6: Protected routes redirect unauthenticated users
 **Description:** Middleware redirects unauthenticated users to sign-in.
 **Acceptance criteria:**
-- [ ] Unauthenticated access to protected route redirects.
-- [ ] Authenticated access proceeds.
+- [x] Unauthenticated access to protected route redirects.
+- [x] Authenticated access proceeds.
 **Verification:**
-- [ ] E2E test.
+- [x] E2E test.
 **Dependencies:** Task 3
 **Files likely touched:**
 - `src/middleware.ts`
@@ -99,10 +99,10 @@
 ## Task 7: Create a goal with title, description, deadline
 **Description:** Build goal form and server action.
 **Acceptance criteria:**
-- [ ] Form validates required fields.
-- [ ] Goal saves with title, description, deadline.
+- [x] Form validates required fields.
+- [x] Goal saves with title, description, deadline.
 **Verification:**
-- [ ] Unit and e2e tests.
+- [x] Unit and e2e tests.
 **Dependencies:** Task 2
 **Files likely touched:**
 - `src/server/actions/goals.ts`
@@ -112,10 +112,10 @@
 ## Task 8: Add milestones to a goal, mark milestone complete
 **Description:** Build milestone form and toggle complete.
 **Acceptance criteria:**
-- [ ] Milestones can be added to a goal.
-- [ ] Milestone can be marked complete.
+- [x] Milestones can be added to a goal.
+- [x] Milestone can be marked complete.
 **Verification:**
-- [ ] Unit and e2e tests.
+- [x] Unit and e2e tests.
 **Dependencies:** Task 7
 **Files likely touched:**
 - `src/server/actions/milestones.ts`
@@ -125,9 +125,9 @@
 ## Task 9: Goal list filters by status
 **Description:** Show active and completed goals.
 **Acceptance criteria:**
-- [ ] List filters by status.
+- [x] List filters by status.
 **Verification:**
-- [ ] Component test.
+- [x] Component test.
 **Dependencies:** Task 7
 **Files likely touched:**
 - `src/app/goals/page.tsx`
@@ -137,10 +137,10 @@
 ## Task 10: Create a task under a goal or milestone, set priority, due date
 **Description:** Build task form with parent selection, priority, due date.
 **Acceptance criteria:**
-- [ ] Task can be created under a goal or milestone.
-- [ ] Priority and due date are set.
+- [x] Task can be created under a goal or milestone.
+- [x] Priority and due date are set.
 **Verification:**
-- [ ] Unit and e2e tests.
+- [x] Unit and e2e tests.
 **Dependencies:** Task 2
 **Files likely touched:**
 - `src/server/actions/tasks.ts`
@@ -150,10 +150,10 @@
 ## Task 11: Daily plan shows today's tasks, priority ordering
 **Description:** Compute daily plan from tasks due today or overdue, ordered by priority.
 **Acceptance criteria:**
-- [ ] Only today's tasks show.
-- [ ] Priority order is correct.
+- [x] Only today's tasks show.
+- [x] Priority order is correct.
 **Verification:**
-- [ ] Unit test for date logic.
+- [x] Unit test for date logic.
 **Dependencies:** Task 10
 **Files likely touched:**
 - `src/lib/dailyPlan.ts`
@@ -163,10 +163,10 @@
 ## Task 12: Toggle task complete, task list updates
 **Description:** Build toggle action and list refresh.
 **Acceptance criteria:**
-- [ ] Toggling status updates task.
-- [ ] Task list reflects change.
+- [x] Toggling status updates task.
+- [x] Task list reflects change.
 **Verification:**
-- [ ] E2e test.
+- [x] E2e test.
 **Dependencies:** Task 10
 **Files likely touched:**
 - `src/components/TaskList.tsx`
@@ -176,9 +176,9 @@
 ## Task 13: Dashboard shows total goals, tasks, completed tasks, completion rate
 **Description:** Compute and display dashboard counts.
 **Acceptance criteria:**
-- [ ] Total goals, total tasks, completed tasks, completion rate are correct.
+- [x] Total goals, total tasks, completed tasks, completion rate are correct.
 **Verification:**
-- [ ] Component test.
+- [x] Component test.
 **Dependencies:** Tasks 7, 10
 **Files likely touched:**
 - `src/app/analytics/page.tsx`
@@ -188,9 +188,9 @@
 ## Task 14: Trends show last 7, 30 days
 **Description:** Build trend charts for last 7 and 30 days.
 **Acceptance criteria:**
-- [ ] Charts show correct counts.
+- [x] Charts show correct counts.
 **Verification:**
-- [ ] Component test.
+- [x] Component test.
 **Dependencies:** Task 13
 **Files likely touched:**
 - `src/components/TrendChart.tsx`
@@ -200,9 +200,9 @@
 ## Task 15: Empty states for goals, tasks, milestones
 **Description:** Show empty state messages when lists have no items.
 **Acceptance criteria:**
-- [ ] Empty state renders for goals, tasks, milestones.
+- [x] Empty state renders for goals, tasks, milestones.
 **Verification:**
-- [ ] Component tests.
+- [x] Component tests.
 **Dependencies:** Tasks 7, 10
 **Files likely touched:**
 - `src/components/EmptyState.tsx`
@@ -211,10 +211,10 @@
 ## Task 16: Error handling for API failures
 **Description:** Show error messages for failed server actions.
 **Acceptance criteria:**
-- [ ] Forms display API errors.
-- [ ] Lists handle fetch failures.
+- [x] Forms display API errors.
+- [x] Lists handle fetch failures.
 **Verification:**
-- [ ] Unit and e2e tests.
+- [x] Unit and e2e tests.
 **Dependencies:** All prior tasks
 **Files likely touched:**
 - `src/components/ErrorBoundary.tsx`
@@ -224,9 +224,9 @@
 ## Task 17: Define domain module interfaces
 **Description:** Formalize module interfaces from spec.
 **Acceptance criteria:**
-- [ ] Interfaces documented in spec.
+- [x] Interfaces documented in spec.
 **Verification:**
-- [ ] Review spec.
+- [x] Review spec.
 **Dependencies:** Task 2
 **Files likely touched:**
 - `specs/SPEC-flowstate.md`
@@ -235,9 +235,9 @@
 ## Task 18: Define Drizzle adapter implementations
 **Description:** Implement adapters for GoalModule, TaskModule, MilestoneModule, DailyPlanModule, AnalyticsModule.
 **Acceptance criteria:**
-- [ ] Adapter functions exist for each module.
+- [x] Adapter functions exist for each module.
 **Verification:**
-- [ ] Unit tests with fake database.
+- [x] Unit tests with fake database.
 **Dependencies:** Task 17
 **Files likely touched:**
 - `src/server/db/adapters/*`
@@ -246,10 +246,10 @@
 ## Task 19: Define server action contracts and DomainError semantics
 **Description:** Specify input/output types and error shape for all server actions.
 **Acceptance criteria:**
-- [ ] Contracts documented.
-- [ ] DomainError shape defined.
+- [x] Contracts documented.
+- [x] DomainError shape defined.
 **Verification:**
-- [ ] Type tests.
+- [x] Type tests.
 **Dependencies:** Tasks 1-16
 **Files likely touched:**
 - `specs/SPEC-flowstate.md`
@@ -259,10 +259,10 @@
 ## Task 20: Add pagination to list surfaces
 **Description:** Add limit and offset to list query params.
 **Acceptance criteria:**
-- [ ] Default limit 20.
-- [ ] Max limit 100.
+- [x] Default limit 20.
+- [x] Max limit 100.
 **Verification:**
-- [ ] Unit tests.
+- [x] Unit tests.
 **Dependencies:** Task 17
 **Files likely touched:**
 - `src/server/actions/*`
@@ -272,15 +272,15 @@
 ## Task 21: Build public landing page
 **Description:** Create public landing page at `/` with Hallmark design taste, dark-first minimal editorial style, and clear sign-up and sign-in calls to action.
 **Acceptance criteria:**
-- [ ] Landing page renders for unauthenticated visitors at `/`.
-- [ ] Landing page owns `/`; app Overview lives at `/overview`.
-- [ ] Hero states value proposition and primary CTA links to sign-up.
-- [ ] Navigation shows sign-in and sign-up actions.
-- [ ] Page passes Hallmark floor and sweep.
-- [ ] Authenticated visitors see a link to Overview or route to `/overview`.
+- [x] Landing page renders for unauthenticated visitors at `/`.
+- [x] Landing page owns `/`; app Overview lives at `/overview`.
+- [x] Hero states value proposition and primary CTA links to sign-up.
+- [x] Navigation shows sign-in and sign-up actions.
+- [x] Page passes Hallmark floor and sweep.
+- [x] Authenticated visitors see a link to Overview or route to `/overview`.
 **Verification:**
-- [ ] Visual check of dev server at desktop and mobile widths.
-- [ ] E2E test for landing content and CTA links.
+- [x] Visual check of dev server at desktop and mobile widths.
+- [x] E2E test for landing content and CTA links.
 **Dependencies:** Tasks 4, 5
 **Files likely touched:**
 - `src/app/page.tsx`
@@ -290,14 +290,14 @@
 ## Task 22: Add one-click demo sign-in with seeded demo data
 **Description:** Add a seeded demo account with sample goals, milestones, and tasks. Add a server-side demo sign-in handler and "Try demo" buttons on landing, sign-in, and sign-up pages.
 **Acceptance criteria:**
-- [ ] Demo account has sample goals, milestones, and tasks.
-- [ ] "Try demo" button works from `/`, `/sign-in`, and `/sign-up`.
-- [ ] Demo sign-in uses server-side credentials and sets a real session cookie.
-- [ ] Demo credentials are never exposed in browser code.
-- [ ] Demo data resets on a schedule.
+- [x] Demo account has sample goals, milestones, and tasks.
+- [x] "Try demo" button works from `/`, `/sign-in`, and `/sign-up`.
+- [x] Demo sign-in uses server-side credentials and sets a real session cookie.
+- [x] Demo credentials are never exposed in browser code.
+- [x] Demo data resets on a schedule.
 **Verification:**
-- [ ] Unit test for seed or reset logic.
-- [ ] E2E test for demo sign-in from each entry point.
+- [x] Unit test for seed or reset logic.
+- [x] E2E test for demo sign-in from each entry point.
 **Dependencies:** Tasks 7, 10, 21
 **Files likely touched:**
 - `src/app/api/auth/demo/route.ts`
