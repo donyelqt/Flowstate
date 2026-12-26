@@ -31,11 +31,34 @@ Build order:
 identity → goals → tasks → analytics.
 
 Domain module interfaces:
-GoalModule: createGoal, listGoals, updateGoal, deleteGoal.
-TaskModule: createTask, listTasks, updateTask, toggleTaskComplete.
-MilestoneModule: addMilestone, listMilestones, setMilestoneComplete.
-DailyPlanModule: buildDailyPlan.
-AnalyticsModule: computeDashboard, computeTrends.
+Every module takes an explicit userId and enforces ownership. Module input is unknown at the boundary and is validated with zod before use. List results use Page<T> with items, total, limit, and offset. PageQuery accepts optional limit and offset; defaults are 20 and 0, limit is capped at 100, and negative offsets clamp to 0.
+
+GoalModule:
+- createGoal(userId: string, input: unknown): Promise<Goal>
+- getGoal(userId: string, goalId: string): Promise<Goal>
+- listGoals(userId: string, query?: GoalQuery): Promise<Page<Goal>>
+- updateGoal(userId: string, goalId: string, input: unknown): Promise<Goal>
+- deleteGoal(userId: string, goalId: string): Promise<void>
+
+TaskModule:
+- createTask(userId: string, input: unknown): Promise<Task>
+- listTasks(userId: string, query?: TaskQuery): Promise<Page<Task>>
+- updateTask(userId: string, taskId: string, input: unknown): Promise<Task>
+- toggleTaskComplete(userId: string, taskId: string, isComplete: boolean): Promise<Task>
+
+MilestoneModule:
+- addMilestone(userId: string, goalId: string, input: unknown): Promise<Milestone>
+- listMilestones(userId: string, goalId: string, query?: PageQuery): Promise<Page<Milestone>>
+- setMilestoneComplete(userId: string, milestoneId: string, isComplete: boolean): Promise<Milestone>
+
+DailyPlanModule:
+- buildDailyPlan(userId: string, today: string, query?: PageQuery): Promise<Page<Task>>
+
+AnalyticsModule:
+- computeDashboard(userId: string): Promise<DashboardSummary>
+- computeTrends(userId: string, today: string): Promise<Trends>
+
+GoalQuery adds status to PageQuery. TaskQuery adds goalId, milestoneId, and isComplete to PageQuery.
 
 ## Tech Stack
 Next.js 15, React 19, TypeScript strict.
