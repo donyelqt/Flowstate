@@ -268,3 +268,21 @@
 - `src/server/actions/*`
 - `src/lib/pagination.ts`
 **Estimated scope:** Medium
+
+## Task 21: Build public landing page
+**Description:** Create public landing page at `/` with Hallmark design taste, dark-first minimal editorial style, and clear sign-up and sign-in calls to action.
+**Acceptance criteria:**
+- [ ] Landing page renders for unauthenticated visitors at `/`.
+- [ ] Landing page owns `/`; app Overview lives at `/overview`.
+- [ ] Hero states value proposition and primary CTA links to sign-up.
+- [ ] Navigation shows sign-in and sign-up actions.
+- [ ] Page passes Hallmark floor and sweep.
+- [ ] Authenticated visitors see a link to Overview or route to `/overview`.
+**Verification:**
+- [ ] Visual check of dev server at desktop and mobile widths.
+- [ ] E2E test for landing content and CTA links.
+**Dependencies:** Tasks 4, 5
+**Files likely touched:**
+- `src/app/page.tsx`
+- `src/components/landing/*`
+**Estimated scope:** Medium
