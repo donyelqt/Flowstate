@@ -85,9 +85,9 @@ components:
     backgroundColor: '{colors.card-stock}'
     textColor: '{colors.graphite-soft}'
     typography: '{typography.body}'
-    rounded: '{rounded.sm}'
+    rounded: '{rounded.md}'
     padding: '0 12px'
-    height: '40px'
+    height: '44px'
 ---
 
 # Design System: Flowstate
@@ -171,7 +171,7 @@ The palette is a warm-neutral plaster ground with graphite ink and one cool cyan
 
 ## Layout
 
-The product uses a 1280px capped container with 32px gutters. The app shell is a 260px fixed sidebar beside a fluid main column, with a 1400px main cap. The landing hero is a 16:10 paper stage: topbar, left headline and actions, a rotated pinned goal card with tape and progress, a far-right milestone stack, a bottom today strip, a cyan thread, and a dark Next bar. At 16/10 aspect or wider the stage fills the viewport; below 15/10 or 768px wide it reflows into a poster stack.
+The product uses a 1280px capped container with 32px gutters. The app shell is a 280px fixed sidebar beside a fluid main column, with a 1400px main cap. The landing hero is a 16:10 paper stage: topbar, left headline and actions, a rotated pinned goal card with tape and progress, a far-right milestone stack, a bottom today strip, a cyan thread, and a dark Next bar. At 16/10 aspect or wider the stage fills the viewport; below 15/10 or 768px wide it reflows into a poster stack.
 
 Below 1088px, the app sidebar becomes a 280px drawer and a sticky mobile bar appears. The landing reflows from the stage into stacked paper sections, then one column below 640px, where form grids and landing actions stack full-width. The shell uses 100svh for app heights and 100svh-aware page padding; no horizontal scroll is allowed from 320px to 1920px.
 
@@ -186,7 +186,7 @@ The app is flat by default. Surfaces are separated by tonal shifts and 1px rules
 ### Shadow Vocabulary
 
 - **Raised** (`0 1px 2px oklch(19% 0.02 250 / 0.08)`): resting capture and small lifted controls.
-- **Pinned** (`0 10px 24px -22px oklch(19% 0.02 250 / 0.5)`): app panels, goal cards, pinned captures, and the mobile menu.
+- **Pinned** (`0 10px 24px -22px oklch(19% 0.02 250 / 0.5)`): pinned captures and the mobile menu.
 
 ### Named Rules
 
@@ -225,12 +225,14 @@ Corners are small and functional: 4px for controls and pills, 6px for compact co
 
 ### Navigation
 
-- **App sidebar:** 260px card-stock column, 40px row targets, 4px active radius with a 2px cyan inset rule and cyan wash. Active label is graphite and 600. New-goal/new-task actions sit under a 12px mono "New" heading. On mobile, the sidebar becomes a 280px drawer with a close control, backdrop, Escape close, and focus return to the menu button.
+- **App sidebar:** 280px card-stock column with a ruled texture, 44px row targets, 6px active radius with a cyan wash and no inset rule. Active label is graphite and 600. New-goal/new-task actions sit under a 13px mono "New" heading. On mobile, the sidebar becomes a fixed 280px drawer with a close control, backdrop, Escape close, and focus return to the menu button.
 - **Marketing header:** an 88px plaster bar with the wordmark, four app links, and auth controls. The menu collapses below 896px. It is not sticky.
 
 ### Signature Component: The Capture Wall
 
-The landing hero is a 16:10 paper stage. A rotated goal card sits upper right with tape, a three-segment progress fill, "1 of 3 milestones done," and a 30-day deadline. A far-right milestone tab stack carries done, in-progress, and not-started states. A bottom today strip shows a 0/3 count and three sample tasks. A cyan thread connects the card, stack, and strip, and a dark Next bar closes the stage. At 16/10 aspect or wider the stage fills the viewport; below 15/10 or 768px wide it reflows into a poster stack. The wall is the landing's proof and never contains invented metrics.
+The landing hero is a 16:10 paper stage. A rotated goal card sits upper right with tape, a three-segment progress fill, "1 of 3 milestones done," and a 30-day deadline. A far-right milestone tab stack carries done, in-progress, and not-started states. A bottom today strip shows a 0/3 count and three sample tasks. A cyan thread connects the card, stack, and strip, and a dark Next bar closes the stage. At 16/10 aspect or wider the stage fills the viewport; below 15/10 or 768px wide it reflows into a poster stack.
+
+Below the stage, a card-stock grain band carries "How the pieces fit." and a four-column ruled board: Goal, Milestone, Task, and Daily plan. Each column opens with a short cyan tick and hairline rules; there are no index numbers. The wall is the landing's proof and never contains invented metrics.
 
 ## Do's and Don'ts
 
