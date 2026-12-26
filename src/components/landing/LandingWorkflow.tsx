@@ -22,18 +22,15 @@ export function LandingWorkflow() {
     <section className="landing-workflow" aria-labelledby="landing-workflow-title">
       <div className="container landing-workflow-grid">
         <div className="landing-workflow-intro">
-          <h2 id="landing-workflow-title">One chain from goal to today.</h2>
+          <h2 id="landing-workflow-title">How the pieces fit.</h2>
           <p>
             Set the outcome, mark the checkpoints, and give each piece of work a place. Then open
-            today&apos;s plan and start at the top.
+            today’s plan and start at the top.
           </p>
         </div>
         <ol className="landing-chain">
-          {pieces.map((piece, index) => (
+          {pieces.map((piece) => (
             <li className="landing-chain-item" key={piece.term}>
-              <span className="landing-chain-index" aria-hidden="true">
-                {String(index + 1).padStart(2, '0')}
-              </span>
               <span className="landing-chain-term">{piece.term}</span>
               <span className="landing-chain-detail">{piece.detail}</span>
             </li>
