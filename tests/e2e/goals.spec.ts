@@ -49,7 +49,9 @@ test('creates a goal, adds and completes a milestone, and filters by status', as
 
   const milestone = page.locator('.milestone-row').filter({ hasText: 'Publish the page' });
   await expect(milestone).toBeVisible();
-  await milestone.getByRole('checkbox').check();
+  const milestoneCheckbox = milestone.getByRole('checkbox');
+  await milestoneCheckbox.click();
+  await expect(milestoneCheckbox).toBeChecked();
   await expect(milestone).toContainText('Complete');
 
   await page.getByRole('button', { name: 'Mark complete' }).click();
@@ -66,7 +68,9 @@ test('shows a recoverable error for an unknown goal', async ({ page }) => {
   await page.goto('/goals/not-a-uuid');
 
   await expect(page.getByRole('heading', { level: 1, name: 'Goal unavailable' })).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText('This goal could not load.');
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'This goal could not load.' }),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'View all goals' }).click();
   await expect(page).toHaveURL(/\/goals$/);
 });
