@@ -56,10 +56,9 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
     const failure = toActionError(error, 'Could not load tasks. Try again.');
 
     return (
-      <div className="container page">
+      <div className="page">
         <header className="page-head">
           <div>
-            <p className="eyebrow">Execute</p>
             <h1>Tasks</h1>
           </div>
         </header>
@@ -82,10 +81,9 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
         }.`;
 
   return (
-    <div className="container page">
+    <div className="page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Execute</p>
           <h1>Tasks</h1>
           <p className="page-lede">{headingCopy}</p>
         </div>

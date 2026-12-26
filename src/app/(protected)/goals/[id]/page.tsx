@@ -39,10 +39,9 @@ export default async function GoalDetailPage({ params }: GoalDetailPageProps) {
     const failure = toActionError(error, 'Could not load this goal. Try again.');
 
     return (
-      <div className="container page">
+      <div className="page">
         <header className="page-head">
           <div>
-            <p className="eyebrow">Plan</p>
             <h1>Goal unavailable</h1>
           </div>
           <div className="page-actions">
@@ -63,14 +62,11 @@ export default async function GoalDetailPage({ params }: GoalDetailPageProps) {
   }
 
   return (
-    <div className="container page">
+    <div className="page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Goal</p>
           <h1>{goal.title}</h1>
-          <p className="page-lede">
-            {goal.description ?? 'No description yet.'}
-          </p>
+          <p className="page-lede">{goal.description ?? 'No description yet.'}</p>
           <p className="goal-meta">
             <span className={`status-tag status-${goal.status}`}>{goal.status}</span>{' '}
             {goal.deadline ? `Deadline ${goal.deadline}` : 'No deadline'}

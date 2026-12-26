@@ -5,10 +5,14 @@ import { nextCookies } from 'better-auth/next-js';
 import { getDb } from '@/server/db';
 import { accounts, sessions, users, verifications } from '@/server/db/schema';
 
+const baseURL = process.env.BETTER_AUTH_URL ?? 'http://localhost:3000';
+const trustedOrigins = [baseURL, 'http://localhost:3000', 'http://127.0.0.1:3000'];
+
 export function createAuth() {
   return betterAuth({
     secret: process.env.BETTER_AUTH_SECRET,
-    baseURL: process.env.BETTER_AUTH_URL,
+    baseURL,
+    trustedOrigins: Array.from(new Set(trustedOrigins)),
     database: drizzleAdapter(getDb(), {
       provider: 'pg',
       schema: {

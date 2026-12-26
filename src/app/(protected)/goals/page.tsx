@@ -4,10 +4,7 @@ import Link from 'next/link';
 import { EmptyState } from '@/components/EmptyState';
 import { toActionError, type Page } from '@/lib/domain';
 import type { Goal } from '@/server/db/schema';
-import {
-  parseGoalStatusFilter,
-  type GoalStatusFilter,
-} from '@/lib/goalUtils';
+import { parseGoalStatusFilter, type GoalStatusFilter } from '@/lib/goalUtils';
 import { DEFAULT_LIMIT, hasNextPage, hasPreviousPage, parsePagination } from '@/lib/pagination';
 import { goalModule } from '@/server/db/adapters/goals';
 import { requirePageUserId } from '@/server/session';
@@ -96,10 +93,9 @@ export default async function GoalsPage({ searchParams }: GoalsPageProps) {
     const failure = toActionError(error, 'Could not load goals. Try again.');
 
     return (
-      <div className="container page">
+      <div className="page">
         <header className="page-head">
           <div>
-            <p className="eyebrow">Plan</p>
             <h1>Goals</h1>
           </div>
         </header>
@@ -117,10 +113,9 @@ export default async function GoalsPage({ searchParams }: GoalsPageProps) {
   const copy = emptyCopy(status);
 
   return (
-    <div className="container page">
+    <div className="page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Plan</p>
           <h1>Goals</h1>
           <p className="page-lede">
             {page.total} {page.total === 1 ? 'goal' : 'goals'} in this view.
@@ -177,11 +172,7 @@ export default async function GoalsPage({ searchParams }: GoalsPageProps) {
           {hasPreviousPage({ offset: page.offset }) ? (
             <Link
               className="btn-quiet"
-              href={goalsHref(
-                status,
-                Math.max(0, page.offset - page.limit),
-                page.limit,
-              )}
+              href={goalsHref(status, Math.max(0, page.offset - page.limit), page.limit)}
             >
               Previous
             </Link>

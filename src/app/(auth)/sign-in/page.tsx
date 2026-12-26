@@ -5,7 +5,7 @@ import { DemoButton } from '@/components/auth/DemoButton';
 import { SignInForm } from '@/components/auth/SignInForm';
 
 export const metadata: Metadata = {
-  title: 'Sign in · Flowstate',
+  title: 'Sign in - Flowstate',
   description: 'Sign in to your Flowstate account.',
 };
 
