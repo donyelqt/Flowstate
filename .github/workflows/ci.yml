@@ -48,6 +48,24 @@ jobs:
     needs: changes
     if: needs.changes.outputs.has_package == 'true'
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: flowstate
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d flowstate"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/flowstate
+      BETTER_AUTH_SECRET: flowstate-ci-e2e-secret-0123456789abcdef
+      BETTER_AUTH_URL: http://127.0.0.1:3000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,6 +74,8 @@ jobs:
           cache: 'npm'
       - name: Install dependencies
         run: npm ci
+      - name: Migrate database
+        run: npx drizzle-kit migrate
       - name: Install Playwright
         run: npx playwright install --with-deps chromium
       - name: Build
