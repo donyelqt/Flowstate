@@ -24,11 +24,11 @@ Build Flowstate MVP: auth, goals, milestones, tasks, daily plan, dashboard analy
 - [x] Shell renders.
 
 ### Phase 2: Identity
-- [ ] Task 5: User can sign up, sign in, sign out.
+- [x] Task 5: User can sign up, sign in, sign out.
 - [ ] Task 6: Protected routes redirect unauthenticated users.
 
 ### Checkpoint: Identity
-- [ ] Auth flows work.
+- [x] Auth flows work.
 - [ ] Route protection works.
 
 ### Phase 3: Goals
@@ -85,6 +85,13 @@ Build Flowstate MVP: auth, goals, milestones, tasks, daily plan, dashboard analy
 ### Checkpoint: Landing
 - [ ] Public landing page renders for visitors.
 - [ ] CTA links reach sign-up and sign-in.
+
+### Phase 9: Demo Mode
+- [ ] Task 22: Add one-click demo sign-in with seeded demo data.
+
+### Checkpoint: Demo
+- [ ] Demo sign-in enters seeded account.
+- [ ] Demo data resets on schedule.
 
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |
