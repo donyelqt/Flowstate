@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AuthControls } from '@/components/auth/AuthControls';
 
 const links = [
-  { href: '/', label: 'Overview' },
+  { href: '/overview', label: 'Overview' },
   { href: '/goals', label: 'Goals' },
   { href: '/tasks', label: 'Tasks' },
   { href: '/analytics', label: 'Analytics' },
