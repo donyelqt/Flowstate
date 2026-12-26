@@ -3,14 +3,14 @@
 ## Task 1: Scaffold Next.js project with TypeScript, ESLint, Prettier, Vitest, Playwright
 **Description:** Create Next.js App Router project with strict TypeScript, ESLint, Prettier, Vitest, Playwright.
 **Acceptance criteria:**
-- [ ] `npm run dev` starts the app.
-- [ ] `npm run build` succeeds.
-- [ ] `npm run typecheck` passes.
-- [ ] `npm run lint` passes.
-- [ ] `npm test` runs unit tests.
-- [ ] Playwright config exists.
+- [x] `npm run dev` starts the app.
+- [x] `npm run build` succeeds.
+- [x] `npm run typecheck` passes.
+- [x] `npm run lint` passes.
+- [x] `npm test` runs unit tests.
+- [x] Playwright config exists.
 **Verification:**
-- [ ] Run `npm run dev`, `npm run build`, `npm run typecheck`, `npm run lint`, `npm test`.
+- [x] Run `npm run dev`, `npm run build`, `npm run typecheck`, `npm run lint`, `npm test`.
 **Dependencies:** None
 **Files likely touched:**
 - `package.json`
