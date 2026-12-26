@@ -64,8 +64,10 @@ test('shows dashboard counts and both trend windows', async ({ page }) => {
   const firstToggle = first.getByRole('checkbox');
   const secondToggle = second.getByRole('checkbox');
   await firstToggle.click();
-  await secondToggle.click();
+  await expect(first).toContainText('Complete');
   await expect(firstToggle).toBeChecked();
+  await secondToggle.click();
+  await expect(second).toContainText('Complete');
   await expect(secondToggle).toBeChecked();
 
   await page.goto('/analytics');
