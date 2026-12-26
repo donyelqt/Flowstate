@@ -116,6 +116,38 @@ describe('TaskList', () => {
     expect(within(row).queryByText('Open')).not.toBeInTheDocument();
   });
 
+  it('updates the task list when initialTasks prop changes', () => {
+    const { rerender } = render(
+      <TaskList
+        initialTasks={[
+          makeTask(),
+          makeTask({
+            id: '44444444-4444-4444-8444-444444444444',
+            title: 'Archive notes',
+            isComplete: false,
+          }),
+        ]}
+      />,
+    );
+    expect(screen.getByText('Draft spec')).toBeVisible();
+    expect(screen.getByText('Archive notes')).toBeVisible();
+
+    rerender(
+      <TaskList
+        initialTasks={[
+          makeTask({
+            id: '44444444-4444-4444-8444-444444444444',
+            title: 'Archive notes',
+            isComplete: true,
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.queryByText('Draft spec')).not.toBeInTheDocument();
+    expect(screen.getByText('Archive notes')).toBeVisible();
+  });
+
   it('shows API and network errors without changing the task row', async () => {
     const user = userEvent.setup();
     toggleTaskCompleteActionMock

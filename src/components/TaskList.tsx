@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { EmptyState } from '@/components/EmptyState';
 import { PRIORITY_LABELS } from '@/lib/taskUtils';
@@ -25,6 +25,10 @@ export function TaskList({
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTasks(initialTasks);
+  }, [initialTasks]);
 
   const handleToggle = async (task: Task) => {
     if (pendingId) {
