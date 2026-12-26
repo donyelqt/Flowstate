@@ -1,20 +1,23 @@
 import type { Metadata } from 'next';
-import { Atkinson_Hyperlegible_Mono, Host_Grotesk } from 'next/font/google';
+import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 
 import Nav from '@/components/Nav';
 
 import './globals.css';
 
-const hostGrotesk = Host_Grotesk({
-  subsets: ['latin'],
+const hostGrotesk = localFont({
+  src: './fonts/host-grotesk-latin-variable.woff2',
+  weight: '300 800',
+  style: 'normal',
   display: 'swap',
   variable: '--font-host-grotesk',
 });
 
-const atkinsonMono = Atkinson_Hyperlegible_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
+const atkinsonMono = localFont({
+  src: './fonts/atkinson-hyperlegible-mono-latin-variable.woff2',
+  weight: '200 800',
+  style: 'normal',
   display: 'swap',
   variable: '--font-atkinson-mono',
   adjustFontFallback: false,
