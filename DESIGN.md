@@ -145,29 +145,35 @@ The palette is a warm-neutral plaster ground with graphite ink and one cool cyan
 
 ## Typography
 
-**Display Font:** Host Grotesk, with system-ui fallback.
-**Body Font:** Host Grotesk, with system-ui fallback.
-**Label/Mono Font:** Atkinson Hyperlegible Mono, with ui-monospace fallback.
+**App Display/Body Font:** Host Grotesk, with system-ui fallback.
+**App Label/Mono Font:** Atkinson Hyperlegible Mono, with ui-monospace fallback.
+**Landing Display:** Archivo, variable, with system-ui fallback.
+**Landing Accent:** Instrument Serif italic, used once.
+**Landing Label/Mono:** IBM Plex Mono 400/500/600, with ui-monospace fallback.
 
-**Character:** A humanist sans with strong weight contrast for headlines, paired with a legible mono for measurements and small labels. The display face is used at 800 for headings and 400 for long-form reading; the mono stays at 400 and carries coordinates, counts, and dates.
+**Character:** The app keeps a humanist sans with strong weight contrast for headlines, paired with a legible mono for measurements and small labels. The landing pairs Archivo with Instrument Serif for one italic phrase and IBM Plex Mono for coordinates, counts, and dates.
 
 ### Hierarchy
 
-- **Display** (800, clamp from 2.9rem to 5.25rem, 0.9 line-height, -0.055em tracking): the landing wordmark and large section statements.
-- **Headline** (800, 2.7rem, 1.02 line-height, -0.03em tracking): page titles.
-- **Title** (600, 1.35rem, 1.25 line-height): card and panel headings.
-- **Body** (400, 1rem, 1.55 line-height, 65-75ch measures): running prose and form copy.
-- **Label** (400 mono, 0.8125rem, 1.4 line-height): measurements, counts, and metadata.
+- **Landing display** (Archivo 800, clamp from 2.9rem to 5.25rem, 0.9 line-height, -0.055em tracking): the landing headline and wordmark.
+- **Landing accent** (Instrument Serif italic 400, one phrase): the word "daily plan." only.
+- **Landing label** (IBM Plex Mono 400/500/600, 0.8125rem, 1.4 line-height): measurements, counts, dates, and wall labels.
+- **App display** (Host Grotesk 800, 2.7rem, 1.02 line-height, -0.03em tracking): page titles.
+- **App title** (600, 1.35rem, 1.25 line-height): card and panel headings.
+- **App body** (400, 1rem, 1.55 line-height, 65-75ch measures): running prose and form copy.
+- **App label** (400 mono, 0.8125rem, 1.4 line-height): measurements, counts, and metadata.
 
 ### Named Rules
 
-**The Three-Weights Rule.** Use 400, 600, and 800 across the product. No fifth weight, no pseudo-bold, no italic display.
+**The Two-Face Rule.** The app uses Host Grotesk and Atkinson. The landing adds Archivo, Instrument Serif, and IBM Plex Mono. No face serves both roles.
+**The One-Italic Rule.** Instrument Serif italic appears once, on the landing's "daily plan." accent. The app has no italic display.
+**The Three-Weights Rule.** Use 400, 600, and 800 across the product. No fifth weight, no pseudo-bold.
 
 ## Layout
 
-The product uses a 1280px capped container with 32px gutters. The app shell is a 260px fixed sidebar beside a fluid main column, with a 1400px main cap. The landing hero is a two-column composition: a 0.9fr text column and a 1.1fr capture wall. The wall is a 2x2 bento of real product captures, with the overview spanning both columns. The workflow section uses a 0.8fr statement column beside a four-row chain list.
+The product uses a 1280px capped container with 32px gutters. The app shell is a 260px fixed sidebar beside a fluid main column, with a 1400px main cap. The landing hero is a 16:10 paper stage: topbar, left headline and actions, a rotated pinned goal card with tape and progress, a far-right milestone stack, a bottom today strip, a cyan thread, and a dark Next bar. At 16/10 aspect or wider the stage fills the viewport; below 15/10 or 768px wide it reflows into a poster stack.
 
-Below 1088px, the app sidebar becomes a 280px drawer and a sticky mobile bar appears. The landing hero stacks, but the capture wall stays two columns until 640px. Below 640px, the wall becomes one column, form grids stack, and landing actions stack full-width. The shell uses 100svh for app heights and 100svh-aware page padding; no horizontal scroll is allowed from 320px to 1920px.
+Below 1088px, the app sidebar becomes a 280px drawer and a sticky mobile bar appears. The landing reflows from the stage into stacked paper sections, then one column below 640px, where form grids and landing actions stack full-width. The shell uses 100svh for app heights and 100svh-aware page padding; no horizontal scroll is allowed from 320px to 1920px.
 
 ### Named Rules
 
@@ -175,16 +181,16 @@ Below 1088px, the app sidebar becomes a 280px drawer and a sticky mobile bar app
 
 ## Elevation & Depth
 
-The system is flat by default. Surfaces are separated by tonal shifts and 1px rules, not by colored shadows. A small offset shadow is allowed on pinned captures and the mobile menu; it is structural, not atmospheric. No glows, halos, blurred orbs, or gradient washes.
+The app is flat by default. Surfaces are separated by tonal shifts and 1px rules, not by colored shadows. A small offset shadow is allowed on app panels, goal cards, pinned captures, and the mobile menu; it is structural, not atmospheric. The landing stage adds one ambient radial light and a shared paper grain; those are lighting and material, not colored gradient washes. No glows, halos, blurred orbs, or secondary gradient washes.
 
 ### Shadow Vocabulary
 
 - **Raised** (`0 1px 2px oklch(19% 0.02 250 / 0.08)`): resting capture and small lifted controls.
-- **Pinned** (`0 10px 24px -22px oklch(19% 0.02 250 / 0.5)`): the mobile menu and temporary overlays.
+- **Pinned** (`0 10px 24px -22px oklch(19% 0.02 250 / 0.5)`): app panels, goal cards, pinned captures, and the mobile menu.
 
 ### Named Rules
 
-**The Flat-By-Default Rule.** Resting surfaces use borders and tonal fills. Shadow appears only for a floating menu or a pinned capture.
+**The Flat-By-Default Rule.** Resting app surfaces use borders and tonal fills. Shadow appears on pinned surfaces and floating overlays, never as elevation for its own sake.
 
 ## Shapes
 
@@ -219,12 +225,12 @@ Corners are small and functional: 4px for controls and pills, 6px for compact co
 
 ### Navigation
 
-- **App sidebar:** 260px card-stock column, 40px row targets, 6px active pill in cyan wash with cyan icon. Active label is graphite and 600. New-goal/new-task actions sit under a sentence-case “New” heading. On mobile, the sidebar becomes a 280px drawer with a close control, backdrop, Escape close, and focus return to the menu button.
-- **Marketing header:** a 72px plaster bar with the wordmark, four app links, and auth controls. The menu collapses below 896px. It is not sticky.
+- **App sidebar:** 260px card-stock column, 40px row targets, 4px active radius with a 2px cyan inset rule and cyan wash. Active label is graphite and 600. New-goal/new-task actions sit under a 12px mono "New" heading. On mobile, the sidebar becomes a 280px drawer with a close control, backdrop, Escape close, and focus return to the menu button.
+- **Marketing header:** an 88px plaster bar with the wordmark, four app links, and auth controls. The menu collapses below 896px. It is not sticky.
 
 ### Signature Component: The Capture Wall
 
-A 2x2 bento of real product captures. The overview capture spans both columns; goals and tasks sit beneath it. Each frame is a canvas-raised rectangle with a 1px line border, a small caption plate, and a tiny shadow. A single cyan thread in the landing's earlier sketch language was translated into composition: the captures are pinned to the plaster ground, not connected by literal linework in the production page. The wall is the landing's proof and never contains invented metrics.
+The landing hero is a 16:10 paper stage. A rotated goal card sits upper right with tape, a three-segment progress fill, "1 of 3 milestones done," and a 30-day deadline. A far-right milestone tab stack carries done, in-progress, and not-started states. A bottom today strip shows a 0/3 count and three sample tasks. A cyan thread connects the card, stack, and strip, and a dark Next bar closes the stage. At 16/10 aspect or wider the stage fills the viewport; below 15/10 or 768px wide it reflows into a poster stack. The wall is the landing's proof and never contains invented metrics.
 
 ## Do's and Don'ts
 
@@ -233,13 +239,13 @@ A 2x2 bento of real product captures. The overview capture spans both columns; g
 - **Do** use one solid cyan anchor for action, active state, thread, and progress.
 - **Do** show real captures from the signed-in demo, with captions and alt text that name the page.
 - **Do** keep prose in 45-75ch and body copy at 16px/1.55.
-- **Do** use sentence case, 400/600/800 weights, and mono only for measurements.
+- **Do** use sentence case, 400/600/800 weights, mono only for measurements, and the single Instrument Serif italic accent on the landing.
 - **Do** keep app navigation in the left sidebar and landing navigation in the top bar.
 
 ### Don't:
 
-- **Don't** use gradients, glows, halos, or colored shadows.
+- **Don't** use colored gradient washes, glows, halos, or decorative gradients. The landing stage may carry one ambient light falloff and a shared paper grain.
 - **Don't** use pure black or pure white outside the token block.
 - **Don't** use eyebrows, tracked caps, decorative status dots, glued arrows, or middle-dot meta.
 - **Don't** show a built mock of a running product; use a real capture.
-- **Don't** introduce a third typeface or a second filled primary button.
+- **Don't** introduce a third typeface into the app or a second filled primary button.
