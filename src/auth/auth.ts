@@ -21,6 +21,14 @@ export function createAuth() {
     emailAndPassword: {
       enabled: true,
     },
+    rateLimit: {
+      customRules: {
+        '/sign-in/email': { window: 60, max: 50 },
+        '/sign-up/email': { window: 60, max: 50 },
+        '/change-password': { window: 60, max: 50 },
+        '/change-email': { window: 60, max: 50 },
+      },
+    },
     plugins: [nextCookies()],
   });
 }
