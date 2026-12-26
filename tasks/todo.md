@@ -72,11 +72,11 @@
 ## Task 5: Sign-up, sign-in, sign-out flows
 **Description:** Build auth pages and form flows.
 **Acceptance criteria:**
-- [ ] Sign-up form validates input.
-- [ ] Sign-in form validates input.
-- [ ] Sign-out button works.
+- [x] Sign-up form validates input.
+- [x] Sign-in form validates input.
+- [x] Sign-out button works.
 **Verification:**
-- [ ] E2E tests pass.
+- [x] E2E tests pass.
 **Dependencies:** Task 3
 **Files likely touched:**
 - `src/app/(auth)/*`
@@ -285,4 +285,24 @@
 **Files likely touched:**
 - `src/app/page.tsx`
 - `src/components/landing/*`
+**Estimated scope:** Medium
+
+## Task 22: Add one-click demo sign-in with seeded demo data
+**Description:** Add a seeded demo account with sample goals, milestones, and tasks. Add a server-side demo sign-in handler and "Try demo" buttons on landing, sign-in, and sign-up pages.
+**Acceptance criteria:**
+- [ ] Demo account has sample goals, milestones, and tasks.
+- [ ] "Try demo" button works from `/`, `/sign-in`, and `/sign-up`.
+- [ ] Demo sign-in uses server-side credentials and sets a real session cookie.
+- [ ] Demo credentials are never exposed in browser code.
+- [ ] Demo data resets on a schedule.
+**Verification:**
+- [ ] Unit test for seed or reset logic.
+- [ ] E2E test for demo sign-in from each entry point.
+**Dependencies:** Tasks 7, 10, 21
+**Files likely touched:**
+- `src/app/api/auth/demo/route.ts`
+- `src/components/auth/DemoButton.tsx`
+- `src/lib/demo.ts`
+- `src/server/db/seed.ts`
+- `.env.example`
 **Estimated scope:** Medium
