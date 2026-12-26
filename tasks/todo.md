@@ -57,11 +57,11 @@
 ## Task 4: Build app shell with dark-first minimal editorial layout, navigation
 **Description:** Create root layout, navigation, and Overview page.
 **Acceptance criteria:**
-- [ ] Layout renders.
-- [ ] Navigation links to Overview, Goals, Tasks, Analytics.
-- [ ] Design follows dark-first minimal editorial.
+- [x] Layout renders.
+- [x] Navigation links to Overview, Goals, Tasks, Analytics.
+- [x] Design follows dark-first minimal editorial.
 **Verification:**
-- [ ] Visual check of dev server.
+- [x] Visual check of dev server.
 **Dependencies:** Task 1
 **Files likely touched:**
 - `src/app/layout.tsx`
