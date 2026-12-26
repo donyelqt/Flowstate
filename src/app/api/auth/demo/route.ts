@@ -8,6 +8,12 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+function redirect(path: string): NextResponse {
+  const response = new NextResponse(null, { status: 303 });
+  response.headers.set('location', path);
+  return response;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const account = await ensureDemoAccount();
@@ -22,7 +28,7 @@ export async function POST(request: NextRequest) {
       returnHeaders: true,
     });
 
-    const response = NextResponse.redirect(new URL('/overview', request.url), 303);
+    const response = redirect('/overview');
 
     for (const cookie of headers.getSetCookie()) {
       response.headers.append('set-cookie', cookie);
@@ -31,6 +37,6 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (error) {
     console.error('Demo sign-in failed', error);
-    return NextResponse.redirect(new URL('/sign-in?demo=error', request.url), 303);
+    return redirect('/sign-in?demo=error');
   }
 }
