@@ -129,6 +129,80 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
 
   return (
     <div className="app-shell">
+      <header className="app-topbar">
+        <div className="app-topbar-inner">
+          <Link className="brand app-brand" href="/overview" onClick={() => setOpen(false)}>
+            <span className="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 19 12 4l8 15" />
+                <path d="M8 14h8" />
+              </svg>
+            </span>
+            <span>Flowstate</span>
+          </Link>
+
+          <nav className="app-topbar-nav" aria-label="Main">
+            <ul className="app-topbar-nav-list">
+              {primaryItems.map(({ href, label }) => {
+                const current = isCurrent(pathname, href);
+
+                return (
+                  <li key={href}>
+                    <Link
+                      className={current ? 'is-current' : ''}
+                      href={href}
+                      aria-current={current ? 'page' : undefined}
+                      onClick={() => setOpen(false)}
+                    >
+                      {label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          <div className="app-topbar-actions">
+            <Link
+              className="btn-primary app-topbar-action"
+              href="/goals/new"
+              onClick={() => setOpen(false)}
+            >
+              New goal
+            </Link>
+            <Link
+              className="btn-secondary app-topbar-action app-topbar-action-task"
+              href="/tasks/new"
+              onClick={() => setOpen(false)}
+            >
+              New task
+            </Link>
+            <div className="app-account">
+              <span className="account-avatar" aria-hidden="true">
+                {avatar}
+              </span>
+              <span className="account-copy">
+                <span className="account-name">{userName}</span>
+                <span className="account-email">{userEmail}</span>
+              </span>
+              <button
+                className="app-signout"
+                type="button"
+                disabled={signingOut}
+                onClick={handleSignOut}
+              >
+                {signingOut ? 'Signing out.' : 'Sign out'}
+              </button>
+            </div>
+          </div>
+        </div>
+        {signOutError ? (
+          <p className="app-topbar-error" role="alert">
+            Could not sign out. Try again.
+          </p>
+        ) : null}
+      </header>
+
       <aside
         className={open ? 'app-sidebar is-open' : 'app-sidebar'}
         id="app-sidebar"

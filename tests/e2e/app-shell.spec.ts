@@ -6,6 +6,8 @@ test('signed-in app uses the sidebar and a closable mobile drawer', async ({ pag
   await expect(page).toHaveURL(/\/overview$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Flowstate' })).toBeVisible();
 
+  await page.setViewportSize({ width: 1440, height: 900 });
+
   await expect(page.getByRole('link', { name: 'Overview' })).toHaveAttribute(
     'aria-current',
     'page',
