@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { DemoButton } from '@/components/auth/DemoButton';
 import { SignUpForm } from '@/components/auth/SignUpForm';
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default function SignUpPage() {
         </header>
         <section className="auth-panel" aria-label="Create account form">
           <SignUpForm />
+          <DemoButton />
           <p className="auth-switch">
             Already have an account? <Link href="/sign-in">Sign in</Link>
           </p>
