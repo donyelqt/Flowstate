@@ -12,7 +12,7 @@ Build Flowstate MVP: auth, goals, milestones, tasks, daily plan, dashboard analy
 ## Task List
 
 ### Phase 1: Foundation
-- [ ] Task 1: Scaffold Next.js project with TypeScript, ESLint, Prettier, Vitest, Playwright.
+- [x] Task 1: Scaffold Next.js project with TypeScript, ESLint, Prettier, Vitest, Playwright.
 - [ ] Task 2: Set up Supabase client and Drizzle schema for users, goals, milestones, tasks.
 - [ ] Task 3: Integrate Better Auth with Supabase Postgres.
 - [ ] Task 4: Build app shell with dark-first minimal editorial layout and navigation.
@@ -78,6 +78,13 @@ Build Flowstate MVP: auth, goals, milestones, tasks, daily plan, dashboard analy
 - [ ] Adapters defined.
 - [ ] Error semantics defined.
 - [ ] Pagination defined.
+
+### Phase 8: Public Landing Page
+- [ ] Task 21: Build public landing page at `/` with Hallmark design taste and sign-up and sign-in CTAs.
+
+### Checkpoint: Landing
+- [ ] Public landing page renders for visitors.
+- [ ] CTA links reach sign-up and sign-in.
 
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |
