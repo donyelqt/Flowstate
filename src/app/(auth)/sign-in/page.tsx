@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { DemoButton } from '@/components/auth/DemoButton';
 import { SignInForm } from '@/components/auth/SignInForm';
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default function SignInPage() {
         </header>
         <section className="auth-panel" aria-label="Sign in form">
           <SignInForm />
+          <DemoButton />
           <p className="auth-switch">
             New to Flowstate? <Link href="/sign-up">Create an account</Link>
           </p>
