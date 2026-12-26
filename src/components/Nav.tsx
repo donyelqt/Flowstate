@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
+import { AuthControls } from '@/components/auth/AuthControls';
+
 const links = [
   { href: '/', label: 'Overview' },
   { href: '/goals', label: 'Goals' },
@@ -118,6 +120,7 @@ export default function Nav() {
               );
             })}
           </ul>
+          <AuthControls onNavigate={closeMenu} />
         </nav>
       </div>
     </header>
