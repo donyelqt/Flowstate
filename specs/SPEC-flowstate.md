@@ -1,0 +1,111 @@
+# Spec: Flowstate
+
+## Objective
+Build Flowstate as a personal execution system. Users create goals, add milestones, create tasks, plan daily work, track completion, and view basic analytics. MVP excludes focus timer and session tracking.
+
+## Architecture
+Next.js App Router with React Server Components for pages and client components for interactive forms.
+Better Auth handles sign-in and session cookies. Its database adapter uses Supabase Postgres via Drizzle.
+Drizzle ORM accesses Supabase Postgres.
+Recharts renders analytics charts.
+Tailwind CSS with shadcn/ui provides styling.
+Supabase provides PostgreSQL.
+
+Data model:
+users: id, email, name, createdAt.
+goals: id, title, description, deadline, status, createdAt.
+milestones: id, goalId, title, order, isComplete.
+tasks: id, goalId (required), milestoneId (optional), title, description, priority, dueDate, isComplete, createdAt.
+
+Domain rules:
+A task must have a goalId.
+A task may have a milestoneId only if that milestone belongs to the same goal.
+A task is in the daily plan if dueDate is set and dueDate <= today and not completed.
+Completion rate is completed tasks divided by total tasks in the selected period.
+
+List surfaces are paginated with limit and offset. Default limit is 20. Max limit is 100.
+
+Server actions throw a DomainError with code and message. Validation happens at the boundary with zod.
+
+Build order:
+identity → goals → tasks → analytics.
+
+Domain module interfaces:
+GoalModule: createGoal, listGoals, updateGoal, deleteGoal.
+TaskModule: createTask, listTasks, updateTask, toggleTaskComplete.
+MilestoneModule: addMilestone, listMilestones, setMilestoneComplete.
+DailyPlanModule: buildDailyPlan.
+AnalyticsModule: computeDashboard, computeTrends.
+
+## Tech Stack
+Next.js 15, React 19, TypeScript strict.
+Better Auth.
+Supabase Postgres.
+Drizzle ORM.
+Tailwind CSS, shadcn/ui.
+Recharts.
+Vitest, Testing Library, Playwright.
+ESLint, Prettier.
+
+## Commands
+Build: npm run build
+Test: npm test -- --coverage
+Lint: npm run lint
+Dev: npm run dev
+Typecheck: npm run typecheck
+E2E: npx playwright test
+
+## Project Structure
+src/app: App Router pages and layouts.
+src/components: React components.
+src/lib: Shared utilities.
+src/server: Server actions and database access.
+tests/unit: Unit tests.
+tests/e2e: End-to-end tests.
+docs: Documentation.
+specs: Specifications.
+tasks: Plan and task list.
+
+## Code Style
+TypeScript strict mode.
+Functional components.
+Named exports.
+camelCase for functions and variables.
+PascalCase for components.
+Single quotes.
+Semicolons.
+Two-space indent.
+Trailing commas.
+No unused variables.
+
+Example:
+```ts
+export function TaskCard({ task }: TaskCardProps) {
+  return <div>{task.title}</div>;
+}
+```
+
+## Testing Strategy
+Vitest for unit tests.
+Testing Library for component tests.
+Playwright for end-to-end tests.
+Coverage thresholds: 80 percent lines, 75 percent branches.
+Test locations: tests/unit and tests/e2e.
+
+## Boundaries
+Always: Run tests before commits. Follow naming conventions. Validate inputs.
+Ask first: Database schema changes. Adding dependencies. Changing CI config.
+Never: Commit secrets. Edit vendor directories. Remove failing tests.
+
+## Success Criteria
+User can sign up and sign in.
+User can create a goal with milestones.
+User can create tasks under goals or milestones.
+User can view a daily plan with today's tasks.
+User can mark tasks complete.
+Dashboard shows counts and completion rate.
+Build passes.
+All tests pass.
+
+## Open Questions
+None.
