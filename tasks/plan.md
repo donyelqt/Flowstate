@@ -13,13 +13,13 @@ Build Flowstate MVP: auth, goals, milestones, tasks, daily plan, dashboard analy
 
 ### Phase 1: Foundation
 - [x] Task 1: Scaffold Next.js project with TypeScript, ESLint, Prettier, Vitest, Playwright.
-- [ ] Task 2: Set up Supabase client and Drizzle schema for users, goals, milestones, tasks.
+- [x] Task 2: Set up Supabase client and Drizzle schema for users, goals, milestones, tasks.
 - [ ] Task 3: Integrate Better Auth with Supabase Postgres.
 - [ ] Task 4: Build app shell with dark-first minimal editorial layout and navigation.
 
 ### Checkpoint: Foundation
 - [ ] Project scaffold works.
-- [ ] Schema exists.
+- [x] Schema exists.
 - [ ] Auth integration exists.
 - [ ] Shell renders.
 
