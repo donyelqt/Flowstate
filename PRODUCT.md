@@ -51,12 +51,12 @@ Flowstate keeps one traceable chain from goal to milestone to task to daily plan
 - Voice: plain, direct, functional, and free of hype.
 - User-requested navigation direction: signed-in and demo mode should feel like an app with a Vercel-style left sidebar navigation.
 - User-requested accent direction: replace the current yellow/amber accent with cyan.
-- User-requested landing direction: rebuild the landing page with a bento-style design language.
+- User-requested landing direction: rebuild the landing as a studio pin-up wall: a 16:10 paper stage with a pinned goal card, milestone stack, today strip, cyan thread, and dark Next bar.
 - Landing page uses only real product proof: real product UI, shipped capabilities, and the working demo path. No invented metrics, logos, customer names, or testimonials.
 
 ## Visual Direction
 
-The signed-in app and landing use a Studio Pin-Up Wall: cool plaster and card stock, graphite ink, one solid cyan anchor, pinned real product captures, and a single thread linking goal, milestones, and today. No gradients, glow, or built mock product UI.
+The signed-in app and landing use a Studio Pin-Up Wall: cool plaster and card stock, graphite ink, one solid cyan anchor, pinned real product captures, and a single thread linking goal, milestones, and today. No colored gradient washes, glow, or built mock product UI. The wall carries one ambient light falloff and a shared paper grain.
 
 ## Evidence on Hand
 
