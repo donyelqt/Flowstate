@@ -42,12 +42,12 @@
 ## Task 3: Integrate Better Auth with Supabase Postgres
 **Description:** Integrate Better Auth with Supabase Postgres for sign-up, sign-in, sign-out, and session cookies.
 **Acceptance criteria:**
-- [ ] Sign-up endpoint works.
-- [ ] Sign-in endpoint works.
-- [ ] Sign-out endpoint works.
-- [ ] Session cookie is set.
+- [x] Sign-up endpoint works.
+- [x] Sign-in endpoint works.
+- [x] Sign-out endpoint works.
+- [x] Session cookie is set.
 **Verification:**
-- [ ] Manual check with Better Auth test credentials.
+- [x] Manual check with Better Auth test credentials.
 **Dependencies:** Task 2
 **Files likely touched:**
 - `src/auth/*`
