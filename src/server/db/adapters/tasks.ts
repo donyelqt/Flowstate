@@ -156,19 +156,21 @@ export function createTaskModule(db: Database): TaskModule {
       validateTaskQuery(query);
       const pagination = parsePagination(query);
       const where = getTaskFilter(userId, query);
-      const rows = await db
-        .select()
-        .from(tasks)
-        .innerJoin(goals, eq(tasks.goalId, goals.id))
-        .where(where)
-        .orderBy(desc(tasks.createdAt), asc(tasks.id))
-        .limit(pagination.limit)
-        .offset(pagination.offset);
-      const totalRows = await db
-        .select({ value: count() })
-        .from(tasks)
-        .innerJoin(goals, eq(tasks.goalId, goals.id))
-        .where(where);
+      const [rows, totalRows] = await Promise.all([
+        db
+          .select()
+          .from(tasks)
+          .innerJoin(goals, eq(tasks.goalId, goals.id))
+          .where(where)
+          .orderBy(desc(tasks.createdAt), asc(tasks.id))
+          .limit(pagination.limit)
+          .offset(pagination.offset),
+        db
+          .select({ value: count() })
+          .from(tasks)
+          .innerJoin(goals, eq(tasks.goalId, goals.id))
+          .where(where),
+      ]);
 
       return {
         items: rows.map((row) => row.tasks),
