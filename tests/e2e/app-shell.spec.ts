@@ -57,6 +57,77 @@ test('signed-in app uses the sidebar and a closable mobile drawer', async ({ pag
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
+test('draws a page rail between the sidebar and content', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try demo' }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.reload();
+
+  const rail = await page.evaluate(() => {
+    const content = document.querySelector('.app-content');
+    const sidebar = document.querySelector('.app-sidebar');
+    if (!content || !sidebar) {
+      throw new Error('App shell not found.');
+    }
+
+    const contentRect = content.getBoundingClientRect();
+    const sidebarRect = sidebar.getBoundingClientRect();
+    const railStyle = getComputedStyle(content, '::before');
+    const labelStyle = getComputedStyle(content, '::after');
+
+    return {
+      contentX: Math.round(contentRect.x),
+      sidebarRight: Math.round(sidebarRect.right),
+      railPosition: railStyle.position,
+      railDisplay: railStyle.display,
+      railLeft: railStyle.left,
+      railWidth: railStyle.width,
+      label: labelStyle.content,
+      labelWritingMode: labelStyle.writingMode,
+      labelTransform: labelStyle.transform,
+    };
+  });
+
+  expect(rail.railPosition).toBe('fixed');
+  expect(rail.railDisplay).not.toBe('none');
+  expect(rail.railLeft).toBe('280px');
+  expect(rail.railWidth).toBe('32px');
+  expect(rail.contentX).toBe(rail.sidebarRight + 32);
+  expect(rail.label).toContain('Overview');
+  expect(rail.labelWritingMode).toBe('vertical-rl');
+  expect(rail.labelTransform).not.toBe('none');
+
+  await page.goto('/analytics');
+  await expect(page.getByRole('heading', { name: 'Analytics' })).toBeVisible();
+  const analyticsLabel = await page.evaluate(() => {
+    const content = document.querySelector('.app-content');
+    if (!content) {
+      throw new Error('App content not found.');
+    }
+
+    return getComputedStyle(content, '::after').content;
+  });
+  expect(analyticsLabel).toContain('Analytics');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  const mobile = await page.evaluate(() => {
+    const content = document.querySelector('.app-content');
+    if (!content) {
+      throw new Error('App content not found.');
+    }
+
+    return {
+      contentX: Math.round(content.getBoundingClientRect().x),
+      railDisplay: getComputedStyle(content, '::before').display,
+    };
+  });
+
+  expect(mobile.contentX).toBe(0);
+  expect(mobile.railDisplay).toBe('none');
+});
+
 test('keeps screen-reader tables inside the analytics document', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Try demo' }).click();
