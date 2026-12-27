@@ -24,6 +24,10 @@ export type DemoAccount = DemoCredentials & {
 const DEFAULT_DEMO_EMAIL = 'demo@flowstate.app';
 const DEFAULT_DEMO_NAME = 'Flowstate Demo';
 const DEFAULT_DEMO_PASSWORD = 'FlowstateDemo123!';
+// Precomputed hash for DEFAULT_DEMO_PASSWORD so the first demo sign-in does not
+// pay the scrypt cost. Regenerate when the default password changes.
+const DEFAULT_DEMO_PASSWORD_HASH =
+  '88480ec1f25fd87dba29719865b0d3af:5d513f9a61ec8a08eec658c4c032ceb174f827f4746ad730a820a209df6bb7313c583e57dfac9cfe9d4052013f56c45b070e62dc9c77903981bf052f78b50cde';
 const MARKER_TTL_MS = 100 * 365 * 24 * 60 * 60 * 1000;
 
 export function getDemoCredentials(env: NodeJS.ProcessEnv = process.env): DemoCredentials {
@@ -55,6 +59,14 @@ async function findUser(db: Database, email: string) {
 
 function demoPasswordFingerprint(password: string) {
   return createHash('sha256').update(password).digest('hex');
+}
+
+async function resolveDemoPasswordHash(password: string): Promise<string> {
+  if (password === DEFAULT_DEMO_PASSWORD) {
+    return DEFAULT_DEMO_PASSWORD_HASH;
+  }
+
+  return hashPassword(password);
 }
 
 async function readPasswordFingerprint(db: Database): Promise<string | null> {
@@ -142,7 +154,7 @@ export async function ensureDemoAccount(
       return { ...credentials, userId };
     }
 
-    const passwordHash = await hashPassword(credentials.password);
+    const passwordHash = await resolveDemoPasswordHash(credentials.password);
 
     await db
       .update(accounts)
@@ -158,7 +170,7 @@ export async function ensureDemoAccount(
     return { ...credentials, userId };
   }
 
-  const passwordHash = await hashPassword(credentials.password);
+  const passwordHash = await resolveDemoPasswordHash(credentials.password);
 
   await db.insert(accounts).values({
     id: randomUUID(),
