@@ -61,7 +61,7 @@ test('sign-in validates input and reports wrong credentials', async ({ page }) =
   const submit = page.getByRole('button', { name: 'Sign in' });
 
   await page.goto('/sign-in');
-  await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Welcome back.' })).toBeVisible();
 
   await submit.click();
   await expect(page.getByText('Enter your email.')).toBeVisible();
