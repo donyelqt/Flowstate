@@ -128,6 +128,88 @@ test('draws a page rail between the sidebar and content', async ({ page }) => {
   expect(mobile.railDisplay).toBe('none');
 });
 
+test('keeps heavy paper grain off the signed-in work surfaces', async ({ page }) => {
+  await page.goto('/sign-in');
+  const auth = await page.evaluate(() => {
+    const panel = document.querySelector('.auth-panel');
+    const intro = document.querySelector('.auth-intro');
+    if (!panel || !intro) {
+      throw new Error('Auth wall not found.');
+    }
+
+    return {
+      panelBackground: getComputedStyle(panel).backgroundImage,
+      introBackground: getComputedStyle(intro).backgroundImage,
+    };
+  });
+
+  expect(auth.panelBackground).toBe('none');
+  expect(auth.introBackground).toContain('0 0 0 .5 0');
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try demo' }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.reload();
+
+  const overview = await page.evaluate(() => {
+    const styleOf = (selector: string, pseudo?: string) => {
+      const element = document.querySelector(selector);
+      if (!element) {
+        throw new Error(`Missing element: ${selector}`);
+      }
+
+      return getComputedStyle(element, pseudo ?? null);
+    };
+    const rootStyle = getComputedStyle(document.documentElement);
+
+    return {
+      fullToken: rootStyle.getPropertyValue('--paper-texture'),
+      quietToken: rootStyle.getPropertyValue('--paper-texture-quiet'),
+      ground: ['.app-shell', '.app-sidebar', '.app-content'].map((selector) => ({
+        selector,
+        background: styleOf(selector).backgroundImage,
+      })),
+      railGround: styleOf('.app-content', '::before').backgroundImage,
+      panels: ['.today-pane', '.guide-pane'].map((selector) => ({
+        selector,
+        background: styleOf(selector).backgroundImage,
+      })),
+    };
+  });
+
+  expect(overview.fullToken).toContain('0 0 0 .5 0');
+  expect(overview.fullToken).toContain('repeating-linear-gradient');
+  expect(overview.quietToken).toContain('0 0 0 .14 0');
+  expect(overview.quietToken).not.toContain('repeating-linear-gradient');
+
+  for (const ground of overview.ground) {
+    expect(ground.background, ground.selector).toContain('0 0 0 .14 0');
+    expect(ground.background, ground.selector).not.toContain('0 0 0 .5 0');
+  }
+  expect(overview.railGround).toContain('0 0 0 .14 0');
+  for (const panel of overview.panels) {
+    expect(panel.background, panel.selector).toBe('none');
+  }
+
+  await page.goto('/analytics');
+  await expect(page.getByRole('heading', { name: 'Analytics' })).toBeVisible();
+  const analyticsPanels = await page.evaluate(() =>
+    ['.stat-card', '.chart-panel'].map((selector) => {
+      const element = document.querySelector(selector);
+      if (!element) {
+        throw new Error(`Missing element: ${selector}`);
+      }
+
+      return { selector, background: getComputedStyle(element).backgroundImage };
+    }),
+  );
+
+  for (const panel of analyticsPanels) {
+    expect(panel.background, panel.selector).toBe('none');
+  }
+});
+
 test('keeps screen-reader tables inside the analytics document', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Try demo' }).click();
