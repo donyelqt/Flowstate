@@ -235,6 +235,12 @@ button {
   border: 0;
 }
 
+/* Recharts ships screen-reader tables as absolute blocks. Their height extends
+   the document and exposes the page background below the app shell. */
+table.sr-only {
+  position: fixed !important;
+}
+
 .container {
   width: 100%;
   max-width: var(--container);

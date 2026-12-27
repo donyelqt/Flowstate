@@ -57,6 +57,36 @@ test('signed-in app uses the sidebar and a closable mobile drawer', async ({ pag
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
+test('keeps screen-reader tables inside the analytics document', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try demo' }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/analytics');
+  await expect(page.getByRole('heading', { name: 'Analytics' })).toBeVisible();
+  await expect(page.locator('table.sr-only')).toHaveCount(2);
+
+  const metrics = await page.evaluate(() => {
+    const shell = document.querySelector('.app-shell');
+    if (!shell) {
+      throw new Error('App shell not found.');
+    }
+
+    const stack = document.elementsFromPoint(Math.round(innerWidth / 2), innerHeight - 1).map(
+      (element) => (typeof element.className === 'string' ? element.className : ''),
+    );
+
+    return {
+      documentHeight: document.documentElement.scrollHeight,
+      shellHeight: Math.round(shell.getBoundingClientRect().height),
+      stack,
+    };
+  });
+
+  expect(metrics.documentHeight).toBe(metrics.shellHeight);
+  expect(metrics.stack).toContain('app-shell');
+});
+
 test('marks a nested goal route as current', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Try demo' }).click();
