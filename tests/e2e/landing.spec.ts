@@ -14,6 +14,7 @@ test('landing page states the value proposition and links to auth', async ({ pag
 
   const hero = page.locator('.landing-hero');
 
+  await expect(hero).not.toContainText('Personal execution system');
   await expect(hero.getByRole('link', { name: 'Create account' })).toHaveAttribute(
     'href',
     '/sign-up',

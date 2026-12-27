@@ -55,7 +55,6 @@ export function LandingHero({ children }: LandingHeroProps) {
     <section className="landing-hero" aria-labelledby="landing-title">
       <div className="landing-wall-stage">
         <div className="landing-copy">
-          <p className="landing-kicker">Personal execution system</p>
           <h1 id="landing-title">
             Turn goals into
             <br />
