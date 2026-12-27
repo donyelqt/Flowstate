@@ -2824,29 +2824,9 @@ table.sr-only {
   width: 42.639cqw;
 }
 
-.landing-kicker {
-  display: flex;
-  align-items: center;
-  gap: 0.833cqw;
-  margin: 0;
-  color: rgba(23, 33, 38, 0.72);
-  font-family: var(--font-outlier);
-  font-size: 1.042cqw;
-  line-height: 1;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.landing-kicker::before {
-  width: 2.083cqw;
-  height: 0.208cqw;
-  background: var(--landing-cyan);
-  content: '';
-}
-
 .landing-copy h1 {
   max-width: none;
-  margin: 1.25cqw 0 0;
+  margin: 0;
   color: var(--landing-ink);
   font-size: 5cqw;
   font-weight: 800;
@@ -3457,11 +3437,6 @@ table.sr-only {
     grid-template-columns: 1fr auto 1fr;
     min-height: 64px;
     padding: 0 20px;
-  }
-
-  .landing-kicker {
-    font-size: 11px;
-    letter-spacing: 0.14em;
   }
 
   .landing-signin {
