@@ -211,52 +211,86 @@ export async function resetDemoData(
   await db.transaction(async (tx) => {
     await tx.delete(goals).where(eq(goals.userId, userId));
 
-    for (const goal of dataset) {
-      const [insertedGoal] = await tx
-        .insert(goals)
-        .values({
+    const insertedGoals = await tx
+      .insert(goals)
+      .values(
+        dataset.map((goal) => ({
           userId,
           title: goal.title,
           description: goal.description,
           deadline: goal.deadline,
           status: goal.status,
           createdAt: now,
-        })
-        .returning({ id: goals.id });
+        })),
+      )
+      .returning({ id: goals.id, title: goals.title });
 
-      if (!insertedGoal) {
-        throw new Error('Could not create demo goal.');
+    if (insertedGoals.length !== dataset.length) {
+      throw new Error('Could not create demo goals.');
+    }
+
+    const goalIdsByTitle = new Map(insertedGoals.map((row) => [row.title, row.id]));
+
+    function goalIdFor(title: string) {
+      const id = goalIdsByTitle.get(title);
+      if (!id) {
+        throw new Error('Demo goal not found.');
       }
+      return id;
+    }
 
-      const milestoneIds: (string | null)[] = [];
+    const milestoneValues = dataset.flatMap((goal) =>
+      goal.milestones.map((milestone) => ({
+        goalId: goalIdFor(goal.title),
+        title: milestone.title,
+        order: milestone.order,
+        isComplete: milestone.isComplete,
+      })),
+    );
 
-      for (const milestone of goal.milestones) {
-        const [insertedMilestone] = await tx
-          .insert(milestones)
-          .values({
-            goalId: insertedGoal.id,
-            title: milestone.title,
-            order: milestone.order,
-            isComplete: milestone.isComplete,
-          })
-          .returning({ id: milestones.id });
+    const insertedMilestones = await tx
+      .insert(milestones)
+      .values(milestoneValues)
+      .returning({ id: milestones.id, goalId: milestones.goalId, order: milestones.order });
 
-        milestoneIds.push(insertedMilestone?.id ?? null);
-      }
+    if (insertedMilestones.length !== milestoneValues.length) {
+      throw new Error('Could not create demo milestones.');
+    }
 
-      for (const task of goal.tasks) {
-        await tx.insert(tasks).values({
-          goalId: insertedGoal.id,
-          milestoneId:
-            task.milestoneIndex === null ? null : (milestoneIds[task.milestoneIndex] ?? null),
+    // Demo milestones are seeded with order equal to their index, which is what
+    // task.milestoneIndex references.
+    const milestoneIdsByKey = new Map(
+      insertedMilestones.map((row) => [`${row.goalId}:${row.order}`, row.id]),
+    );
+
+    const taskValues = dataset.flatMap((goal) => {
+      const goalId = goalIdFor(goal.title);
+
+      return goal.tasks.map((task) => {
+        const milestoneId =
+          task.milestoneIndex === null
+            ? null
+            : milestoneIdsByKey.get(`${goalId}:${task.milestoneIndex}`);
+
+        if (task.milestoneIndex !== null && !milestoneId) {
+          throw new Error('Demo milestone not found.');
+        }
+
+        return {
+          goalId,
+          milestoneId: milestoneId ?? null,
           title: task.title,
           description: task.description,
           priority: task.priority,
           dueDate: task.dueDate,
           isComplete: task.isComplete,
           createdAt: now,
-        });
-      }
+        };
+      });
+    });
+
+    if (taskValues.length > 0) {
+      await tx.insert(tasks).values(taskValues);
     }
 
     await tx.delete(verifications).where(eq(verifications.identifier, DEMO_RESET_IDENTIFIER));
