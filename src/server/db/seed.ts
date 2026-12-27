@@ -9,7 +9,6 @@ import { accounts, goals, milestones, tasks, users, verifications } from '@/serv
 
 export const DEMO_RESET_IDENTIFIER = 'flowstate-demo-reset';
 export const DEMO_RESET_ID = 'flowstate-demo-reset';
-const DEMO_PASSWORD_FINGERPRINT_IDENTIFIER = 'flowstate-demo-password';
 const DEMO_PASSWORD_FINGERPRINT_ID = 'flowstate-demo-password';
 
 export type DemoCredentials = {
@@ -62,7 +61,7 @@ async function readPasswordFingerprint(db: Database): Promise<string | null> {
   const [marker] = await db
     .select({ value: verifications.value })
     .from(verifications)
-    .where(eq(verifications.identifier, DEMO_PASSWORD_FINGERPRINT_IDENTIFIER))
+    .where(eq(verifications.id, DEMO_PASSWORD_FINGERPRINT_ID))
     .limit(1);
 
   return marker?.value ?? null;
@@ -77,14 +76,14 @@ async function writePasswordFingerprint(db: Database, value: string, now: Date) 
     .insert(verifications)
     .values({
       id: DEMO_PASSWORD_FINGERPRINT_ID,
-      identifier: DEMO_PASSWORD_FINGERPRINT_IDENTIFIER,
+      identifier: DEMO_PASSWORD_FINGERPRINT_ID,
       value,
       expiresAt: new Date(now.getTime() + MARKER_TTL_MS),
       createdAt: now,
       updatedAt: now,
     })
     .onConflictDoUpdate({
-      target: verifications.identifier,
+      target: verifications.id,
       set: { value, updatedAt: now },
     });
 }
