@@ -11,7 +11,7 @@ test('unauthenticated visitors are redirected from protected routes', async ({ p
     await page.goto(path);
 
     await expect(page).toHaveURL(/\/sign-in$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Welcome back.' })).toBeVisible();
   }
 });
 
