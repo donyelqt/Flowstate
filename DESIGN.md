@@ -4,6 +4,10 @@ description: A calm, pinned workbench for personal goals, milestones, tasks, and
 colors:
   plaster: 'oklch(97.8% 0.004 250)'
   card-stock: 'oklch(94.5% 0.008 90)'
+  studio-paper: '#f2f3f1'
+  studio-card: '#e7e2d6'
+  studio-cyan: '#0e7490'
+  studio-tape: '#cbc7b8'
   canvas: 'oklch(99% 0.002 250)'
   canvas-raised: 'oklch(96.5% 0.003 250)'
   graphite: 'oklch(19% 0.02 250)'
@@ -22,19 +26,19 @@ colors:
   terra: 'oklch(50% 0.16 25)'
 typography:
   display:
-    fontFamily: 'Host Grotesk, system-ui, sans-serif'
+    fontFamily: 'Archivo, system-ui, sans-serif'
     fontSize: 'clamp(2.9rem, 6vw, 5.25rem)'
     fontWeight: 800
     lineHeight: 0.9
     letterSpacing: '-0.055em'
   body:
-    fontFamily: 'Host Grotesk, system-ui, sans-serif'
+    fontFamily: 'Archivo, system-ui, sans-serif'
     fontSize: '1rem'
     fontWeight: 400
     lineHeight: 1.55
     letterSpacing: '0'
   label:
-    fontFamily: 'Atkinson Hyperlegible Mono, ui-monospace, monospace'
+    fontFamily: 'IBM Plex Mono, ui-monospace, monospace'
     fontSize: '0.8125rem'
     fontWeight: 400
     lineHeight: 1.4
@@ -82,7 +86,7 @@ components:
     rounded: '{rounded.lg}'
     padding: '24px'
   app-nav:
-    backgroundColor: '{colors.card-stock}'
+    backgroundColor: '{colors.studio-paper}'
     textColor: '{colors.graphite-soft}'
     typography: '{typography.body}'
     rounded: '{rounded.md}'
@@ -124,6 +128,9 @@ The palette is a warm-neutral plaster ground with graphite ink and one cool cyan
 
 - **Plaster** (`{colors.plaster}`): page ground.
 - **Card Stock** (`{colors.card-stock}`): sidebar and footer ground.
+- **Studio Paper** (`{colors.studio-paper}`): the landing wall, auth shell, and app page ground.
+- **Studio Card** (`{colors.studio-card}`): the pinned auth intro and app panels; the landing's card stock.
+- **Studio Cyan** (`{colors.studio-cyan}`): the landing's exact cyan for pins and wall accents.
 - **Canvas** (`{colors.canvas}`): raised surfaces and inputs.
 - **Canvas Raised** (`{colors.canvas-raised}`): quieter containers and list panels.
 - **Graphite** (`{colors.graphite}`): primary text and brand marks.
@@ -145,27 +152,27 @@ The palette is a warm-neutral plaster ground with graphite ink and one cool cyan
 
 ## Typography
 
-**App Display/Body Font:** Host Grotesk, with system-ui fallback.
-**App Label/Mono Font:** Atkinson Hyperlegible Mono, with ui-monospace fallback.
+**App Display/Body Font:** Archivo, variable, with system-ui fallback.
+**App Label/Mono Font:** IBM Plex Mono 400/500/600, with ui-monospace fallback.
 **Landing Display:** Archivo, variable, with system-ui fallback.
 **Landing Accent:** Instrument Serif italic, used once.
 **Landing Label/Mono:** IBM Plex Mono 400/500/600, with ui-monospace fallback.
 
-**Character:** The app keeps a humanist sans with strong weight contrast for headlines, paired with a legible mono for measurements and small labels. The landing pairs Archivo with Instrument Serif for one italic phrase and IBM Plex Mono for coordinates, counts, and dates.
+**Character:** The product pairs Archivo with IBM Plex Mono: a strong-weight sans for headlines and a legible mono for measurements and small labels. The landing adds Instrument Serif italic for one phrase.
 
 ### Hierarchy
 
 - **Landing display** (Archivo 800, clamp from 2.9rem to 5.25rem, 0.9 line-height, -0.055em tracking): the landing headline and wordmark.
 - **Landing accent** (Instrument Serif italic 400, one phrase): the word "daily plan." only.
 - **Landing label** (IBM Plex Mono 400/500/600, 0.8125rem, 1.4 line-height): measurements, counts, dates, and wall labels.
-- **App display** (Host Grotesk 800, 2.7rem, 1.02 line-height, -0.03em tracking): page titles.
+- **App display** (Archivo 800, 2.7rem, 1.02 line-height, -0.03em tracking): page titles.
 - **App title** (600, 1.35rem, 1.25 line-height): card and panel headings.
 - **App body** (400, 1rem, 1.55 line-height, 65-75ch measures): running prose and form copy.
-- **App label** (400 mono, 0.8125rem, 1.4 line-height): measurements, counts, and metadata.
+- **App label** (400 IBM Plex Mono, 0.8125rem, 1.4 line-height): measurements, counts, and metadata.
 
 ### Named Rules
 
-**The Two-Face Rule.** The app uses Host Grotesk and Atkinson. The landing adds Archivo, Instrument Serif, and IBM Plex Mono. No face serves both roles.
+**The Two-Face Rule.** The product uses Archivo for display and body, and IBM Plex Mono for labels and measurements. Instrument Serif italic appears once, on the landing's "daily plan." accent. No face serves both roles.
 **The One-Italic Rule.** Instrument Serif italic appears once, on the landing's "daily plan." accent. The app has no italic display.
 **The Three-Weights Rule.** Use 400, 600, and 800 across the product. No fifth weight, no pseudo-bold.
 
@@ -194,7 +201,7 @@ The app is flat by default. Surfaces are separated by tonal shifts and 1px rules
 
 ## Shapes
 
-Corners are small and functional: 4px for controls and pills, 6px for compact controls, 12px for cards and captures. Pills are reserved for status and priority tags. Borders are 1px rules in the line color. Images are cropped to the capture frame with no decorative masks. The wall captures use straight rectangular frames and a small caption plate, not glossy cards.
+Corners are small and functional: 1-2px for pins, tape, and the brand mark; 4px for controls and pills; 6px for compact controls and card faces; 12px for cards and captures. Pills are reserved for status and priority tags. Borders are 1px rules in the line color. Images are cropped to the capture frame with no decorative masks. The wall captures use straight rectangular frames and a small caption plate, not glossy cards.
 
 ### Named Rules
 
@@ -225,7 +232,7 @@ Corners are small and functional: 4px for controls and pills, 6px for compact co
 
 ### Navigation
 
-- **App sidebar:** 280px card-stock column with a ruled texture, 44px row targets, 6px active radius with a cyan wash and no inset rule. Active label is graphite and 600. New-goal/new-task actions sit under a 13px mono "New" heading. On mobile, the sidebar becomes a fixed 280px drawer with a close control, backdrop, Escape close, and focus return to the menu button.
+- **App sidebar:** 280px paper-textured column with the shared paper grain, 44px row targets, 6px active radius with a cyan wash and no inset rule. Active label is graphite and 600. New-goal/new-task actions sit under a 13px mono "New" heading. On mobile, the sidebar becomes a fixed 280px drawer with a close control, backdrop, Escape close, and focus return to the menu button.
 - **Marketing header:** an 88px plaster bar with the wordmark, four app links, and auth controls. The menu collapses below 896px. It is not sticky.
 
 ### Signature Component: The Capture Wall
