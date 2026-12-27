@@ -1,11 +1,16 @@
+import { cache } from 'react';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { getAuth } from '@/auth/auth';
 import { DomainError } from '@/lib/domain';
 
+const getRequestSession = cache(async () => {
+  return getAuth().api.getSession({ headers: await headers() });
+});
+
 export async function getSessionUser() {
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  const session = await getRequestSession();
 
   return session?.user ?? null;
 }
