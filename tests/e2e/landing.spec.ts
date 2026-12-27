@@ -45,6 +45,20 @@ test('signed-in visitors can reach Overview from the landing navigation', async 
   await expect(page.getByRole('heading', { level: 1, name: 'Flowstate' })).toBeVisible();
 });
 
+test('serves the Flowstate SVG favicon', async ({ page, request }) => {
+  await page.goto('/');
+
+  const icon = page.locator('link[rel="icon"]');
+  await expect(icon).toHaveCount(1);
+  await expect(icon).toHaveAttribute('type', 'image/svg+xml');
+  await expect(icon).toHaveAttribute('href', /\/icon\.svg/);
+
+  const response = await request.get('/icon.svg');
+  expect(response.ok()).toBe(true);
+  expect(response.headers()['content-type']).toContain('image/svg+xml');
+  expect(await response.text()).toContain('viewBox="0 0 32 32"');
+});
+
 test('landing stays within the viewport on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
