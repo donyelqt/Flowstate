@@ -57,14 +57,14 @@ test('signed-in app uses the sidebar and a closable mobile drawer', async ({ pag
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
-test('draws a page rail between the sidebar and content', async ({ page }) => {
+test('draws a simple line divider between the sidebar and content', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Try demo' }).click();
   await expect(page).toHaveURL(/\/overview$/);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.reload();
 
-  const rail = await page.evaluate(() => {
+  const layout = await page.evaluate(() => {
     const content = document.querySelector('.app-content');
     const sidebar = document.querySelector('.app-sidebar');
     if (!content || !sidebar) {
@@ -73,42 +73,26 @@ test('draws a page rail between the sidebar and content', async ({ page }) => {
 
     const contentRect = content.getBoundingClientRect();
     const sidebarRect = sidebar.getBoundingClientRect();
-    const railStyle = getComputedStyle(content, '::before');
-    const labelStyle = getComputedStyle(content, '::after');
+    const sidebarStyle = getComputedStyle(sidebar);
 
     return {
       contentX: Math.round(contentRect.x),
       sidebarRight: Math.round(sidebarRect.right),
-      railPosition: railStyle.position,
-      railDisplay: railStyle.display,
-      railLeft: railStyle.left,
-      railWidth: railStyle.width,
-      label: labelStyle.content,
-      labelWritingMode: labelStyle.writingMode,
-      labelTransform: labelStyle.transform,
+      sidebarBorderRightWidth: sidebarStyle.borderRightWidth,
+      sidebarBorderRightStyle: sidebarStyle.borderRightStyle,
+      sidebarBorderRightColor: sidebarStyle.borderRightColor,
+      dividerBefore: getComputedStyle(content, '::before').content,
+      dividerAfter: getComputedStyle(content, '::after').content,
     };
   });
 
-  expect(rail.railPosition).toBe('fixed');
-  expect(rail.railDisplay).not.toBe('none');
-  expect(rail.railLeft).toBe('280px');
-  expect(rail.railWidth).toBe('32px');
-  expect(rail.contentX).toBe(rail.sidebarRight + 32);
-  expect(rail.label).toContain('Overview');
-  expect(rail.labelWritingMode).toBe('vertical-rl');
-  expect(rail.labelTransform).not.toBe('none');
-
-  await page.goto('/analytics');
-  await expect(page.getByRole('heading', { name: 'Analytics' })).toBeVisible();
-  const analyticsLabel = await page.evaluate(() => {
-    const content = document.querySelector('.app-content');
-    if (!content) {
-      throw new Error('App content not found.');
-    }
-
-    return getComputedStyle(content, '::after').content;
-  });
-  expect(analyticsLabel).toContain('Analytics');
+  expect(layout.sidebarRight).toBe(280);
+  expect(layout.contentX).toBe(layout.sidebarRight);
+  expect(layout.sidebarBorderRightWidth).toBe('1px');
+  expect(layout.sidebarBorderRightStyle).toBe('solid');
+  expect(layout.sidebarBorderRightColor).not.toBe('rgba(0, 0, 0, 0)');
+  expect(layout.dividerBefore).toBe('none');
+  expect(layout.dividerAfter).toBe('none');
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
@@ -120,12 +104,14 @@ test('draws a page rail between the sidebar and content', async ({ page }) => {
 
     return {
       contentX: Math.round(content.getBoundingClientRect().x),
-      railDisplay: getComputedStyle(content, '::before').display,
+      dividerBefore: getComputedStyle(content, '::before').content,
+      dividerAfter: getComputedStyle(content, '::after').content,
     };
   });
 
   expect(mobile.contentX).toBe(0);
-  expect(mobile.railDisplay).toBe('none');
+  expect(mobile.dividerBefore).toBe('none');
+  expect(mobile.dividerAfter).toBe('none');
 });
 
 test('keeps heavy paper grain off the signed-in work surfaces', async ({ page }) => {
@@ -170,7 +156,6 @@ test('keeps heavy paper grain off the signed-in work surfaces', async ({ page })
         selector,
         background: styleOf(selector).backgroundImage,
       })),
-      railGround: styleOf('.app-content', '::before').backgroundImage,
       panels: ['.today-pane', '.guide-pane'].map((selector) => ({
         selector,
         background: styleOf(selector).backgroundImage,
@@ -187,7 +172,6 @@ test('keeps heavy paper grain off the signed-in work surfaces', async ({ page })
     expect(ground.background, ground.selector).toContain('0 0 0 .14 0');
     expect(ground.background, ground.selector).not.toContain('0 0 0 .5 0');
   }
-  expect(overview.railGround).toContain('0 0 0 .14 0');
   for (const panel of overview.panels) {
     expect(panel.background, panel.selector).toBe('none');
   }
