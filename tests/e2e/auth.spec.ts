@@ -8,7 +8,7 @@ test('sign-up validates input, creates an account, signs out, and signs in', asy
   const email = `flowstate.e2e.${randomUUID()}@example.com`;
 
   await page.goto('/sign-up');
-  await expect(page.getByRole('heading', { level: 1, name: 'Create your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Start your first chain.' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByText('Enter your name.')).toBeVisible();

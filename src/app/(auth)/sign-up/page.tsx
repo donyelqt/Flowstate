@@ -11,22 +11,36 @@ export const metadata: Metadata = {
 
 export default function SignUpPage() {
   return (
-    <div className="container auth">
-      <div className="auth-layout">
-        <header className="auth-intro">
-          <h1>Create your account</h1>
-          <p className="auth-lede">
-            Set up goals, break them into milestones, and keep today&apos;s work in view.
-          </p>
-        </header>
-        <section className="auth-panel" aria-label="Create account form">
-          <SignUpForm />
-          <DemoButton />
-          <p className="auth-switch">
-            Already have an account? <Link href="/sign-in">Sign in</Link>
-          </p>
-        </section>
+    <div className="auth-wall">
+      <div className="auth-intro">
+        <span className="auth-tape" aria-hidden="true" />
+        <p className="auth-mono">Start here</p>
+        <h1>Start your first chain.</h1>
+        <p className="auth-lede">
+          Set a goal, break it into milestones, and keep today&apos;s work in view.
+        </p>
+        <ol className="auth-chain" aria-label="From goal to today">
+          <li>
+            Goal <i aria-hidden="true" />
+          </li>
+          <li>
+            Milestone <i aria-hidden="true" />
+          </li>
+          <li>
+            Today <i aria-hidden="true" />
+          </li>
+        </ol>
       </div>
+
+      <section className="auth-panel" aria-label="Create account form">
+        <span className="auth-tape auth-tape-right" aria-hidden="true" />
+        <p className="auth-panel-label">Create account</p>
+        <SignUpForm />
+        <DemoButton />
+        <p className="auth-switch">
+          Already have an account? <Link href="/sign-in">Sign in</Link>
+        </p>
+      </section>
     </div>
   );
 }
