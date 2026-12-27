@@ -1,21 +1,16 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { hashPassword } from 'better-auth/crypto';
 import { and, eq } from 'drizzle-orm';
 
 import { buildDemoDataset, getDemoResetIntervalMs, shouldResetDemoData } from '@/lib/demo';
 import { getDb, type Database } from '@/server/db';
-import {
-  accounts,
-  goals,
-  milestones,
-  tasks,
-  users,
-  verifications,
-} from '@/server/db/schema';
+import { accounts, goals, milestones, tasks, users, verifications } from '@/server/db/schema';
 
 export const DEMO_RESET_IDENTIFIER = 'flowstate-demo-reset';
 export const DEMO_RESET_ID = 'flowstate-demo-reset';
+const DEMO_PASSWORD_FINGERPRINT_IDENTIFIER = 'flowstate-demo-password';
+const DEMO_PASSWORD_FINGERPRINT_ID = 'flowstate-demo-password';
 
 export type DemoCredentials = {
   email: string;
@@ -59,66 +54,126 @@ async function findUser(db: Database, email: string) {
   return user;
 }
 
+function demoPasswordFingerprint(password: string) {
+  return createHash('sha256').update(password).digest('hex');
+}
+
+async function readPasswordFingerprint(db: Database): Promise<string | null> {
+  const [marker] = await db
+    .select({ value: verifications.value })
+    .from(verifications)
+    .where(eq(verifications.identifier, DEMO_PASSWORD_FINGERPRINT_IDENTIFIER))
+    .limit(1);
+
+  return marker?.value ?? null;
+}
+
+async function writePasswordFingerprint(db: Database, value: string, now: Date) {
+  if ((await readPasswordFingerprint(db)) === value) {
+    return;
+  }
+
+  await db
+    .insert(verifications)
+    .values({
+      id: DEMO_PASSWORD_FINGERPRINT_ID,
+      identifier: DEMO_PASSWORD_FINGERPRINT_IDENTIFIER,
+      value,
+      expiresAt: new Date(now.getTime() + MARKER_TTL_MS),
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: verifications.identifier,
+      set: { value, updatedAt: now },
+    });
+}
+
 export async function ensureDemoAccount(
   db: Database = getDb(),
   now: Date = new Date(),
 ): Promise<DemoAccount> {
   const credentials = getDemoCredentials();
   const existing = await findUser(db, credentials.email);
+  let userId: string;
 
   if (existing) {
-    await db
-      .update(users)
-      .set({
+    if (existing.name !== credentials.name || !existing.emailVerified) {
+      await db
+        .update(users)
+        .set({
+          name: credentials.name,
+          emailVerified: true,
+          updatedAt: now,
+        })
+        .where(eq(users.id, existing.id));
+    }
+
+    userId = existing.id;
+  } else {
+    const [created] = await db
+      .insert(users)
+      .values({
+        id: randomUUID(),
+        email: credentials.email,
         name: credentials.name,
         emailVerified: true,
+        createdAt: now,
         updatedAt: now,
       })
-      .where(eq(users.id, existing.id));
-  } else {
-    const userId = randomUUID();
+      .returning({ id: users.id });
 
-    await db.insert(users).values({
-      id: userId,
-      email: credentials.email,
-      name: credentials.name,
-      emailVerified: true,
-      createdAt: now,
-      updatedAt: now,
-    });
+    if (!created) {
+      throw new Error('Demo account could not be created.');
+    }
+
+    userId = created.id;
   }
 
-  const user = await findUser(db, credentials.email);
-
-  if (!user) {
-    throw new Error('Demo account could not be loaded.');
-  }
-
-  const passwordHash = await hashPassword(credentials.password);
   const [account] = await db
-    .select({ id: accounts.id })
+    .select({ id: accounts.id, password: accounts.password })
     .from(accounts)
-    .where(and(eq(accounts.userId, user.id), eq(accounts.providerId, 'credential')))
+    .where(and(eq(accounts.userId, userId), eq(accounts.providerId, 'credential')))
     .limit(1);
 
   if (account) {
+    const fingerprint = account.password ? demoPasswordFingerprint(credentials.password) : null;
+
+    if (account.password && (await readPasswordFingerprint(db)) === fingerprint) {
+      return { ...credentials, userId };
+    }
+
+    const passwordHash = await hashPassword(credentials.password);
+
     await db
       .update(accounts)
       .set({ password: passwordHash, updatedAt: now })
       .where(eq(accounts.id, account.id));
-  } else {
-    await db.insert(accounts).values({
-      id: randomUUID(),
-      accountId: user.id,
-      providerId: 'credential',
-      userId: user.id,
-      password: passwordHash,
-      createdAt: now,
-      updatedAt: now,
-    });
+
+    await writePasswordFingerprint(
+      db,
+      fingerprint ?? demoPasswordFingerprint(credentials.password),
+      now,
+    );
+
+    return { ...credentials, userId };
   }
 
-  return { ...credentials, userId: user.id };
+  const passwordHash = await hashPassword(credentials.password);
+
+  await db.insert(accounts).values({
+    id: randomUUID(),
+    accountId: userId,
+    providerId: 'credential',
+    userId,
+    password: passwordHash,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  await writePasswordFingerprint(db, demoPasswordFingerprint(credentials.password), now);
+
+  return { ...credentials, userId };
 }
 
 export type DemoResetResult = {
@@ -214,8 +269,7 @@ export async function ensureDemoData(
   const now = options.now ?? new Date();
   const intervalMs = getDemoResetIntervalMs(process.env.DEMO_RESET_INTERVAL_HOURS);
   const lastResetAt = await readLastResetAt(db);
-  const reset =
-    !lastResetAt || shouldResetDemoData(lastResetAt, now, intervalMs);
+  const reset = !lastResetAt || shouldResetDemoData(lastResetAt, now, intervalMs);
 
   if (!reset) {
     return { reset: false };
