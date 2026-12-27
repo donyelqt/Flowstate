@@ -78,17 +78,19 @@ export function createGoalModule(db: Database): GoalModule {
     async listGoals(userId, query): Promise<Page<Goal>> {
       const pagination = parsePagination(query);
       const where = getGoalFilter(userId, query);
-      const rows = await db
-        .select()
-        .from(goals)
-        .where(where)
-        .orderBy(desc(goals.createdAt), asc(goals.id))
-        .limit(pagination.limit)
-        .offset(pagination.offset);
-      const totalRows = await db
-        .select({ value: count() })
-        .from(goals)
-        .where(where);
+      const [rows, totalRows] = await Promise.all([
+        db
+          .select()
+          .from(goals)
+          .where(where)
+          .orderBy(desc(goals.createdAt), asc(goals.id))
+          .limit(pagination.limit)
+          .offset(pagination.offset),
+        db
+          .select({ value: count() })
+          .from(goals)
+          .where(where),
+      ]);
 
       return {
         items: rows,
