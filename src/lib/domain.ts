@@ -118,9 +118,15 @@ export type Trends = {
   last30: TrendPoint[];
 };
 
+export type AnalyticsData = {
+  summary: DashboardSummary;
+  trends: Trends;
+};
+
 export interface AnalyticsModule {
   computeDashboard(userId: string): Promise<DashboardSummary>;
   computeTrends(userId: string, today: string): Promise<Trends>;
+  computeDashboardAndTrends(userId: string, today: string): Promise<AnalyticsData>;
 }
 
 export function isDomainError(error: unknown): error is DomainError {
