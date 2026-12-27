@@ -1,9 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { computeDashboardMock, computeTrendsMock, trendChartMock } = vi.hoisted(() => ({
-  computeDashboardMock: vi.fn(),
-  computeTrendsMock: vi.fn(),
+const { computeDashboardAndTrendsMock, trendChartMock } = vi.hoisted(() => ({
+  computeDashboardAndTrendsMock: vi.fn(),
   trendChartMock: vi.fn(),
 }));
 
@@ -22,8 +21,7 @@ vi.mock('@/lib/dailyPlan', async (importOriginal) => {
 
 vi.mock('@/server/db/adapters/analytics', () => ({
   analyticsModule: {
-    computeDashboard: computeDashboardMock,
-    computeTrends: computeTrendsMock,
+    computeDashboardAndTrends: computeDashboardAndTrendsMock,
   },
 }));
 
@@ -50,19 +48,16 @@ const trends = {
 
 describe('AnalyticsPage', () => {
   beforeEach(() => {
-    computeDashboardMock.mockReset();
-    computeTrendsMock.mockReset();
+    computeDashboardAndTrendsMock.mockReset();
     trendChartMock.mockClear();
   });
 
   it('renders dashboard stats and passes trends to the chart', async () => {
-    computeDashboardMock.mockResolvedValue(summary);
-    computeTrendsMock.mockResolvedValue(trends);
+    computeDashboardAndTrendsMock.mockResolvedValue({ summary, trends });
 
     render(await AnalyticsPage());
 
-    expect(computeDashboardMock).toHaveBeenCalledWith('user-1');
-    expect(computeTrendsMock).toHaveBeenCalledWith('user-1', '2026-12-26');
+    expect(computeDashboardAndTrendsMock).toHaveBeenCalledWith('user-1', '2026-12-26');
     expect(screen.getByRole('heading', { level: 1, name: 'Analytics' })).toBeVisible();
     expect(screen.getByText('75%')).toBeVisible();
     expect(screen.getByText('Total goals')).toBeVisible();
@@ -75,7 +70,7 @@ describe('AnalyticsPage', () => {
   });
 
   it('shows an error state when analytics fail to load', async () => {
-    computeDashboardMock.mockRejectedValue(new Error('database offline'));
+    computeDashboardAndTrendsMock.mockRejectedValue(new Error('database offline'));
 
     render(await AnalyticsPage());
 

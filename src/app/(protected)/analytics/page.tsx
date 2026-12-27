@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { DashboardStats } from '@/components/DashboardStats';
 import { TrendChart } from '@/components/TrendChart';
 import { getTodayIsoDate } from '@/lib/dailyPlan';
-import { toActionError, type DashboardSummary, type Trends } from '@/lib/domain';
+import { toActionError, type AnalyticsData } from '@/lib/domain';
 import { analyticsModule } from '@/server/db/adapters/analytics';
 import { requirePageUserId } from '@/server/session';
 
@@ -17,12 +17,10 @@ export default async function AnalyticsPage() {
   const userId = await requirePageUserId();
   const today = getTodayIsoDate();
 
-  let summary: DashboardSummary;
-  let trends: Trends;
+  let data: AnalyticsData;
 
   try {
-    summary = await analyticsModule.computeDashboard(userId);
-    trends = await analyticsModule.computeTrends(userId, today);
+    data = await analyticsModule.computeDashboardAndTrends(userId, today);
   } catch (error) {
     const failure = toActionError(error, 'Could not load analytics. Try again.');
 
@@ -43,6 +41,8 @@ export default async function AnalyticsPage() {
       </div>
     );
   }
+
+  const { summary, trends } = data;
 
   return (
     <div className="page">
