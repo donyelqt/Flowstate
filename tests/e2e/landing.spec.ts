@@ -72,6 +72,18 @@ test('landing page states the value proposition and links to auth', async ({ pag
   await expect(hero.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in');
 });
 
+test('landing header hides section links and guest auth controls', async ({ page }) => {
+  await page.goto('/');
+
+  const nav = page.locator('#site-nav');
+
+  for (const label of ['Overview', 'Goals', 'Tasks', 'Analytics']) {
+    await expect(nav.getByRole('link', { name: label })).toHaveCount(0);
+  }
+  await expect(nav.getByRole('link', { name: 'Sign in' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Create account' })).toHaveCount(0);
+});
+
 test('signed-in visitors land on the landing page and can open Overview', async ({ page }) => {
   const email = `flowstate.landing.${Date.now()}@example.com`;
 
