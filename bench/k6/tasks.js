@@ -48,17 +48,27 @@ export function createTask(data) {
   check(response, { 'task create ok': (res) => res.status === 200 });
 }
 
+const WAVE_SIZE = 100;
+const waveCount = Math.ceil(VUS / WAVE_SIZE);
+const scenarios = {};
+
+for (let wave = 0; wave < waveCount; wave += 1) {
+  const vus = Math.min(WAVE_SIZE, VUS - wave * WAVE_SIZE);
+
+  if (vus <= 0) break;
+
+  scenarios[`task_create_${wave}`] = {
+    executor: 'per-vu-iterations',
+    exec: 'createTask',
+    vus,
+    iterations: 1,
+    startTime: `${wave * 10}s`,
+    tags: { feature: 'tasks', wave: String(wave) },
+  };
+}
+
 export const options = {
-  scenarios: {
-    task_create: {
-      executor: 'per-vu-iterations',
-      exec: 'createTask',
-      vus: VUS,
-      iterations: 1,
-      startTime: '0s',
-      tags: { feature: 'tasks' },
-    },
-  },
+  scenarios,
   thresholds: {
     http_req_failed: ['rate<0.01'],
     checks: ['rate==1'],
