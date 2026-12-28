@@ -107,7 +107,10 @@ export const milestones = pgTable(
     order: integer('order').default(0).notNull(),
     isComplete: boolean('is_complete').default(false).notNull(),
   },
-  (table) => [index('milestones_goal_id_idx').on(table.goalId)],
+  (table) => [
+    index('milestones_goal_id_idx').on(table.goalId),
+    uniqueIndex('milestones_goal_order_unique').on(table.goalId, table.order),
+  ],
 );
 
 export const tasks = pgTable(
