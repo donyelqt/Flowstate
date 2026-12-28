@@ -11,7 +11,8 @@ import { DomainError } from '@/lib/domain';
 import { createDb, type Database } from '@/server/db';
 import { createGoalModule } from '@/server/db/adapters/goals';
 import { createMilestoneModule } from '@/server/db/adapters/milestones';
-import { milestones as milestoneRows, users } from '@/server/db/schema';
+import { createTaskModule } from '@/server/db/adapters/tasks';
+import { milestones as milestoneRows, tasks as taskRows, users } from '@/server/db/schema';
 
 const REPEATS = 3;
 const SINGLE_CONCURRENCY = 50;
@@ -155,6 +156,7 @@ describe.skipIf(!RUN_REAL_DB)('milestone order lock against a real local databas
   let db: Database;
   let goals: ReturnType<typeof createGoalModule>;
   let milestones: ReturnType<typeof createMilestoneModule>;
+  let tasks: ReturnType<typeof createTaskModule>;
 
   beforeAll(async () => {
     if (!connectionString) {
@@ -165,6 +167,7 @@ describe.skipIf(!RUN_REAL_DB)('milestone order lock against a real local databas
     db = createDb(connectionString);
     goals = createGoalModule(db);
     milestones = createMilestoneModule(db);
+    tasks = createTaskModule(db);
 
     await db.delete(users).where(inArray(users.id, [USER_ID, OTHER_USER_ID]));
     await db.insert(users).values([
@@ -360,6 +363,93 @@ describe.skipIf(!RUN_REAL_DB)('milestone order lock against a real local databas
 
       const rows = await db.select().from(milestoneRows).where(eq(milestoneRows.goalId, goal.id));
       expect(rows).toHaveLength(0);
+    } finally {
+      await goals.deleteGoal(USER_ID, goal.id);
+    }
+  });
+
+  it(
+    'creates 50 concurrent tasks under one goal and keeps them owned',
+    { timeout: 60_000 },
+    async () => {
+      const goal = await goals.createGoal(USER_ID, { title: 'stress-tasks-create' });
+
+      try {
+        const { rows } = await runConcurrent(50, (index) =>
+          tasks.createTask(USER_ID, {
+            goalId: goal.id,
+            milestoneId: null,
+            title: `task-${index}`,
+            description: null,
+            priority: 'medium',
+            dueDate: null,
+          }),
+        );
+
+        expect(new Set(rows.map((row) => row.value.id)).size).toBe(50);
+        expect(rows.every((row) => row.value.goalId === goal.id)).toBe(true);
+
+        const list = await tasks.listTasks(USER_ID, { goalId: goal.id, limit: 100 });
+        expect(list.total).toBe(50);
+        expect(list.items).toHaveLength(50);
+        expect(new Set(list.items.map((item) => item.id)).size).toBe(50);
+      } finally {
+        await goals.deleteGoal(USER_ID, goal.id);
+      }
+    },
+  );
+
+  it('rejects a non-owner creating a task', async () => {
+    const goal = await goals.createGoal(USER_ID, { title: 'stress-auth-task' });
+
+    try {
+      const error = await tasks
+        .createTask(OTHER_USER_ID, {
+          goalId: goal.id,
+          milestoneId: null,
+          title: 'intruder',
+          description: null,
+          priority: 'medium',
+          dueDate: null,
+        })
+        .catch((value: unknown) => value);
+
+      expect(error).toBeInstanceOf(DomainError);
+      expect((error as DomainError).code).toBe('NOT_FOUND');
+
+      const rows = await db.select().from(taskRows).where(eq(taskRows.goalId, goal.id));
+      expect(rows).toHaveLength(0);
+    } finally {
+      await goals.deleteGoal(USER_ID, goal.id);
+    }
+  });
+
+  it('toggles 50 tasks concurrently and persists completion', { timeout: 60_000 }, async () => {
+    const goal = await goals.createGoal(USER_ID, { title: 'stress-tasks-toggle' });
+
+    try {
+      const created = await Promise.all(
+        Array.from({ length: 50 }, (_, index) =>
+          tasks.createTask(USER_ID, {
+            goalId: goal.id,
+            milestoneId: null,
+            title: `toggle-${index}`,
+            description: null,
+            priority: 'medium',
+            dueDate: null,
+          }),
+        ),
+      );
+
+      const updated = await runConcurrent(50, (index) =>
+        tasks.toggleTaskComplete(USER_ID, created[index].id, true),
+      );
+
+      expect(updated.rows.every((row) => row.value.isComplete)).toBe(true);
+
+      const list = await tasks.listTasks(USER_ID, { goalId: goal.id, limit: 100 });
+      expect(list.total).toBe(50);
+      expect(list.items.every((item) => item.isComplete)).toBe(true);
     } finally {
       await goals.deleteGoal(USER_ID, goal.id);
     }
