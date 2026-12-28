@@ -123,12 +123,6 @@ export type AnalyticsData = {
   trends: Trends;
 };
 
-export interface AnalyticsModule {
-  computeDashboard(userId: string): Promise<DashboardSummary>;
-  computeTrends(userId: string, today: string): Promise<Trends>;
-  computeDashboardAndTrends(userId: string, today: string): Promise<AnalyticsData>;
-}
-
 export function isDomainError(error: unknown): error is DomainError {
   return error instanceof DomainError;
 }
