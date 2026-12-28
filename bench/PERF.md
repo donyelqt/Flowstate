@@ -9,6 +9,26 @@ Claim: 100-VU waves complete 300-VU task and milestone runs with 100% checks and
 
 The app code is the same in both runs. The difference is the k6 load profile.
 
+## Before vs after: milestone waves 300
+
+The Results table below was measured on `55cc5c0` (old lock path). This is the headline before/after chain for milestone creates with the same 300-VU, 100-VU-wave harness.
+
+| Stage                 | Commit           | Implementation                                          | Runs          | p95 per run (ms)                       | p95 median | Checks     |
+| --------------------- | ---------------- | ------------------------------------------------------- | ------------- | -------------------------------------- | ---------- | ---------- |
+| Before                | `55cc5c0`        | lock goal row, read MAX(order), insert                  | 5             | 776.93, 832.69, 902.07, 926.51, 1220   | 902.07ms   | 300/0 each |
+| Intermediate          | `cca7bea` (#234) | no row lock, insert-select, retry 23505                 | 5             | 371.70-487.61 range                    | 409.66ms   | 300/0 each |
+| Same-session baseline | `c144760`        | same no-lock path                                       | 5 interleaved | 393.65, 470.47, 478.99, 479.27, 614.38 | 478.99ms   | 300/0 each |
+| After (interleaved)   | `9844935` (#236) | coalesce concurrent same-goal adds, one owned CTE batch | 5 interleaved | 208.73, 216.92, 232.59, 247.81, 261.84 | 232.59ms   | 300/0 each |
+| After (fresh main)    | `6eb6a4f` (main) | same code as `9844935`                                  | 5             | 188.11, 212.19, 242.80, 251.16, 294.99 | 242.80ms   | 300/0 each |
+
+Speedups:
+
+- `902.07 / 232.59 = 3.88x` (old baseline vs interleaved batch median).
+- `902.07 / 242.80 = 3.72x` (old baseline vs fresh main median).
+- Strict same-session A/B: `478.99 / 232.59 = 2.06x`. Raw interleaved JSONs are at `$env:TEMP\opencode\milestone-hillclimb\interleave-*.json`; fresh main at `headtohead-milestones-r*.json`. Old `902.07ms` runs come from the Results table below.
+- Tasks code did not change. Task waves moved from `326.86ms` (old session) to `387.30ms` (fresh main run), so do not claim task speedup.
+- All wave runs above passed with 300/0 checks and 0 HTTP failures. Instant 300 failures in the Results table are the connection-burst load profile, not app-code regressions.
+
 ## Results
 
 Five alternating runs per side per script. Median and range in parentheses.
