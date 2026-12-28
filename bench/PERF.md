@@ -59,7 +59,21 @@ The fix changes the load profile. It does not increase simultaneous connection c
 
 ## Latency note
 
-After p95 is about 327ms for tasks and 902ms for milestones. The milestone path is slower. `addMilestoneLocked` locks the goal row, reads MAX(order), and inserts, so concurrent creates serialize. This is inferred from the code and the task/milestone gap, not a failing assertion. A per-goal counter column updated atomically before insert is the proposed next fix. It needs a schema migration and an adapter change, so it is not in this doc. No gain is claimed until it is measured.
+The old milestone path locked the goal row, read MAX(order), and inserted, so concurrent creates serialized. The shipped fix removes that lock and retries the unique violation. The app-level result is in the ledger below. The old 902.07ms median is from the five alternating wave runs; the 409.66ms median is from five production 300-wave runs of the shipped code. A per-goal counter column is no longer proposed: the retry insert-select removes the serialization without a schema migration. The common path is one ownership select plus one insert-select. The retry costs a 23505 attempt, which the unique index makes rare.
+
+## App-level milestone ledger
+
+Production build, local Postgres, one goal, 300 VUs in 100-VU waves 10s apart, five runs per version. p95 median with range. The old row is the alternating harness baseline. The candidate rows are production runs of each implementation.
+
+| Version                                                              | Queries | Goal-row lock | p95 median (range)         | Harness                                          | Verdict                                      |
+| -------------------------------------------------------------------- | ------- | ------------- | -------------------------- | ------------------------------------------------ | -------------------------------------------- |
+| Old: lock the goal row, read MAX(order), insert                      | 3       | yes           | 902.07ms (776.93-1220ms)   | 5/5 waves, 100% checks                           | baseline                                     |
+| Candidate 1: lock the goal row, raw insert-select with MAX + 1       | 2       | yes           | 796.49ms (696.15-918.72ms) | 9/9                                              | rejected: about 13% better, still serialized |
+| Shipped: ownership check, raw insert-select with MAX, retry on 23505 | 2       | no            | 409.66ms (371.70-487.61ms) | 9/9, 5/5 clean, 100% checks, 0 failed, 0 refused | kept                                         |
+
+The shipped version is about 55% below the old median and about 2x candidate 1. It trades a rare retry for removing the per-goal lock. The unique index `milestones_goal_order_unique` is the correctness guard; the retry is the concurrency guard. A foreign-key violation maps to NOT_FOUND; a missing insert-select row maps to DATABASE_ERROR. The unit tests cover the retry and the missing-row path. The real-DB harness covers 50 concurrent adds, two goals, 20 goals, a gap after deletion, and non-owner rejection.
+
+The intermediate 2-statement file is saved at `$env:TEMP\opencode\milestones-2stmt.ts`; it was not merged.
 
 ## Reproduce
 
@@ -93,6 +107,10 @@ k6 run $env:TEMP\milestones-before.js
 ```
 
 Clean bench-user goals between runs. Expected: before exits 107 or 99 with failed thresholds. After exits 0 with 100% checks and 0 refusals.
+
+## App-level reproduction
+
+Build and start one implementation at a time on port 3101 with `BENCH_ENABLED=1` and `BENCH_SECRET=local-bench_secret`. Use the current waves script `bench/k6/milestones.js` with `VUS=300`. Compare the old implementation (parent `6adff17`) with the shipped merge `cca7bea`. The old baseline is 902.07ms median p95; the shipped result is 409.66ms median p95. The intermediate 2-statement run is recorded in the ledger, but its file is not in the repo.
 
 ## Limits
 
