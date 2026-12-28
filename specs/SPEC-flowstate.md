@@ -1,9 +1,11 @@
 # Spec: Flowstate
 
 ## Objective
+
 Build Flowstate as a personal execution system. Users create goals, add milestones, create tasks, plan daily work, track completion, and view basic analytics. MVP excludes focus timer and session tracking.
 
 ## Architecture
+
 Next.js App Router with React Server Components for pages and client components for interactive forms.
 Better Auth handles sign-in and session cookies. Its database adapter uses Supabase Postgres via Drizzle.
 Drizzle ORM accesses Supabase Postgres.
@@ -40,6 +42,7 @@ Domain module interfaces:
 Every module takes an explicit userId and enforces ownership. Module input is unknown at the boundary and is validated with zod before use. List results use Page<T> with items, total, limit, and offset. PageQuery accepts optional limit and offset; defaults are 20 and 0, limit is capped at 100, and negative offsets clamp to 0.
 
 GoalModule:
+
 - createGoal(userId: string, input: unknown): Promise<Goal>
 - getGoal(userId: string, goalId: string): Promise<Goal>
 - listGoals(userId: string, query?: GoalQuery): Promise<Page<Goal>>
@@ -47,26 +50,30 @@ GoalModule:
 - deleteGoal(userId: string, goalId: string): Promise<void>
 
 TaskModule:
+
 - createTask(userId: string, input: unknown): Promise<Task>
 - listTasks(userId: string, query?: TaskQuery): Promise<Page<Task>>
 - updateTask(userId: string, taskId: string, input: unknown): Promise<Task>
 - toggleTaskComplete(userId: string, taskId: string, isComplete: boolean): Promise<Task>
 
 MilestoneModule:
+
 - addMilestone(userId: string, goalId: string, input: unknown): Promise<Milestone>
 - listMilestones(userId: string, goalId: string, query?: PageQuery): Promise<Page<Milestone>>
 - setMilestoneComplete(userId: string, milestoneId: string, isComplete: boolean): Promise<Milestone>
 
 DailyPlanModule:
+
 - buildDailyPlan(userId: string, today: string, query?: PageQuery): Promise<Page<Task>>
 
-AnalyticsModule:
-- computeDashboard(userId: string): Promise<DashboardSummary>
-- computeTrends(userId: string, today: string): Promise<Trends>
+Analytics read:
+
+- computeDashboardAndTrends(userId: string, today: string): Promise<AnalyticsData>
 
 GoalQuery adds status to PageQuery. TaskQuery adds goalId, milestoneId, and isComplete to PageQuery.
 
 ## Tech Stack
+
 Next.js 15, React 19, TypeScript strict.
 Better Auth.
 Supabase Postgres.
@@ -77,6 +84,7 @@ Vitest, Testing Library, Playwright.
 ESLint, Prettier.
 
 ## Commands
+
 Build: npm run build
 Test: npm test -- --coverage
 Lint: npm run lint
@@ -85,6 +93,7 @@ Typecheck: npm run typecheck
 E2E: npx playwright test
 
 ## Project Structure
+
 src/app: App Router pages and layouts.
 src/components: React components.
 src/lib: Shared utilities.
@@ -96,6 +105,7 @@ specs: Specifications.
 tasks: Plan and task list.
 
 ## Code Style
+
 TypeScript strict mode.
 Functional components.
 Named exports.
@@ -108,6 +118,7 @@ Trailing commas.
 No unused variables.
 
 Example:
+
 ```ts
 export function TaskCard({ task }: TaskCardProps) {
   return <div>{task.title}</div>;
@@ -115,6 +126,7 @@ export function TaskCard({ task }: TaskCardProps) {
 ```
 
 ## Testing Strategy
+
 Vitest for unit tests.
 Testing Library for component tests.
 Playwright for end-to-end tests.
@@ -122,11 +134,13 @@ Coverage thresholds: 80 percent lines, 75 percent branches.
 Test locations: tests/unit and tests/e2e.
 
 ## Boundaries
+
 Always: Run tests before commits. Follow naming conventions. Validate inputs.
 Ask first: Database schema changes. Adding dependencies. Changing CI config.
 Never: Commit secrets. Edit vendor directories. Remove failing tests.
 
 ## Success Criteria
+
 User can sign up and sign in.
 User can create a goal with milestones.
 User can create tasks under goals or milestones.
@@ -137,4 +151,5 @@ Build passes.
 All tests pass.
 
 ## Open Questions
+
 None.
