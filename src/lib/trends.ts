@@ -11,6 +11,12 @@ export type DailyCount = {
   completed: number;
 };
 
+export type DailyCountRow = {
+  day: string;
+  created: number;
+  completed: number;
+};
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function parseDateKey(value: string): Date {
@@ -52,6 +58,12 @@ export function buildDateRange(today: string, days: number): string[] {
   }
 
   return dates;
+}
+
+export function startOfDaysAgo(today: string, days: number): Date {
+  const start = new Date(`${today}T00:00:00Z`);
+  start.setDate(start.getDate() - (days - 1));
+  return start;
 }
 
 function dailyCountsFromTasks(tasks: readonly TrendTask[]): DailyCount[] {
@@ -103,6 +115,17 @@ export function computeTrendsFromDaily(counts: readonly DailyCount[], today: str
     last7: fillCounts(buildDateRange(today, 7), counts),
     last30: fillCounts(buildDateRange(today, 30), counts),
   };
+}
+
+export function trendsFromDailyRows(rows: readonly DailyCountRow[], today: string): Trends {
+  return computeTrendsFromDaily(
+    rows.map((row) => ({
+      date: row.day,
+      created: row.created,
+      completed: row.completed,
+    })),
+    today,
+  );
 }
 
 export function computeTrends(tasks: readonly TrendTask[], today: string): Trends {
