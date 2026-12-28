@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildDateRange, computeTrend, computeTrends, computeTrendsFromDaily } from '@/lib/trends';
+import {
+  buildDateRange,
+  computeTrend,
+  computeTrends,
+  computeTrendsFromDaily,
+  startOfDaysAgo,
+  trendsFromDailyRows,
+} from '@/lib/trends';
 
 describe('buildDateRange', () => {
   it('returns inclusive ascending ISO dates ending today', () => {
@@ -93,5 +100,25 @@ describe('computeTrends', () => {
     expect(trends.last30).toHaveLength(30);
     expect(trends.last7[0]).toEqual({ date: '2026-12-20', created: 0, completed: 0 });
     expect(trends.last30[0]).toEqual({ date: '2026-11-27', created: 1, completed: 1 });
+  });
+});
+
+describe('startOfDaysAgo and trendsFromDailyRows', () => {
+  it('starts at the beginning of the day N days back', () => {
+    expect(startOfDaysAgo('2026-12-26', 30).toISOString().slice(0, 10)).toBe('2026-11-27');
+  });
+
+  it('maps SQL daily rows to the same series as the per-task path', () => {
+    const rows = [
+      { day: '2026-12-26', created: 2, completed: 1 },
+      { day: '2026-12-25', created: 1, completed: 0 },
+    ];
+    const tasks = [
+      { createdAt: '2026-12-26T08:00:00.000Z', isComplete: true },
+      { createdAt: '2026-12-26T18:00:00.000Z', isComplete: false },
+      { createdAt: '2026-12-25T10:00:00.000Z', isComplete: false },
+    ];
+
+    expect(trendsFromDailyRows(rows, '2026-12-26')).toEqual(computeTrends(tasks, '2026-12-26'));
   });
 });
