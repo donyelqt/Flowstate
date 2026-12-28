@@ -1,4 +1,30 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function hasDayStory(page: Page) {
+  return (await page.locator('.story-day').count()) > 0;
+}
+
+async function readDayTrackX(page: Page) {
+  return page
+    .locator('.day-track')
+    .evaluate((element) =>
+      Math.round(new DOMMatrixReadOnly(getComputedStyle(element).transform).e),
+    );
+}
+
+async function scrollDayPin(page: Page, progress: number) {
+  await page.evaluate((value) => {
+    const pin = document.querySelector<HTMLElement>('.day-pin');
+
+    if (!pin) {
+      throw new Error('Missing .day-pin');
+    }
+
+    const top = pin.getBoundingClientRect().top + window.scrollY;
+
+    window.scrollTo(0, top + pin.offsetHeight * value);
+  }, progress);
+}
 
 test('landing page states the value proposition and links to auth', async ({ page }) => {
   await page.goto('/');
@@ -75,15 +101,28 @@ test('landing stays within the viewport on mobile', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('landing reveals the cinematic story chapters and real captures', async ({ page }) => {
+test('landing reveals the story chapters and real captures', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.locator('#day')).toBeVisible();
-  await expect(page.locator('[data-film-beat]')).toHaveCount(3);
+  if (await hasDayStory(page)) {
+    await expect(page.locator('.story-day')).toBeVisible();
+
+    const panels = page.locator('.day-panel');
+    await expect(panels).toHaveCount(3);
+    await expect(panels.nth(0).getByRole('heading', { name: 'Plan the day.' })).toBeVisible();
+    await expect(panels.nth(1).getByRole('heading', { name: 'Protect the focus.' })).toBeVisible();
+    await expect(panels.nth(2).getByRole('heading', { name: 'Close the loop.' })).toBeVisible();
+  } else {
+    await expect(page.locator('#day')).toBeVisible();
+    await expect(page.locator('[data-film-beat]')).toHaveCount(3);
+  }
+
   await expect(page.getByRole('heading', { name: 'The path stays visible.' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Start with one goal.' })).toBeVisible();
 
-  const images = page.locator('.landing-film-frame img, .landing-manifesto-media img');
+  const images = page.locator(
+    '.day-media img, .landing-film-frame img, .landing-manifesto-media img',
+  );
   await expect(images).toHaveCount(4);
 
   for (const image of await images.all()) {
@@ -96,9 +135,26 @@ test('landing reveals the cinematic story chapters and real captures', async ({ 
   }
 });
 
-test('cinema chapter stacks its beats on mobile without pinning', async ({ page }) => {
+test('story stacks its chapters on mobile without pinning', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
+
+  if (await hasDayStory(page)) {
+    await expect(page.locator('.day-viewport')).toHaveCSS('position', 'relative');
+    await expect(page.locator('.day-hud')).toHaveCSS('display', 'none');
+
+    const panels = page.locator('.day-panel');
+    await expect(panels).toHaveCount(3);
+
+    for (let index = 0; index < 3; index += 1) {
+      await expect(panels.nth(index)).toBeVisible();
+      expect(
+        await panels.nth(index).evaluate((element) => getComputedStyle(element).position),
+      ).toBe('static');
+    }
+
+    return;
+  }
 
   await expect(page.locator('#day')).not.toHaveClass(/is-cinema/);
 
@@ -113,8 +169,28 @@ test('cinema chapter stacks its beats on mobile without pinning', async ({ page 
   }
 });
 
-test('cinema chapter pins and advances its beats on desktop', async ({ page }) => {
+test('story pins and advances its chapters on desktop', async ({ page }) => {
   await page.goto('/');
+
+  if (await hasDayStory(page)) {
+    await expect(page.locator('.day-viewport')).toHaveCSS('position', 'sticky');
+    await expect(page.locator('.day-hud-count')).toHaveText('01 / 03');
+    await expect.poll(() => readDayTrackX(page)).toBe(0);
+
+    await scrollDayPin(page, 0.15);
+    await expect(page.locator('.day-hud-count')).toHaveText('01 / 03');
+    await expect.poll(() => readDayTrackX(page), { timeout: 3000 }).toBe(-432);
+
+    await scrollDayPin(page, 0.5);
+    await expect(page.locator('.day-hud-count')).toHaveText('02 / 03');
+    await expect.poll(() => readDayTrackX(page), { timeout: 3000 }).toBe(-1440);
+
+    await scrollDayPin(page, 0.85);
+    await expect(page.locator('.day-hud-count')).toHaveText('03 / 03');
+    await expect.poll(() => readDayTrackX(page), { timeout: 3000 }).toBe(-2448);
+
+    return;
+  }
 
   const filmTop = await page
     .locator('#day')
@@ -135,17 +211,28 @@ test('cinema chapter pins and advances its beats on desktop', async ({ page }) =
   await expect(page.locator('[data-film-count]')).toHaveText('03 / 03');
 });
 
-test('reduced motion keeps the full film visible without pinning', async ({ page }) => {
+test('reduced motion keeps the full story visible without pinning', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
 
-  await expect(page.locator('#day')).not.toHaveClass(/is-cinema/);
-  await expect(page.locator('html')).not.toHaveClass(/lenis/);
+  if (await hasDayStory(page)) {
+    await expect(page.locator('.story-day')).toBeVisible();
+    await expect(page.locator('.day-viewport')).toHaveCSS('position', 'relative');
+    await expect(page.locator('.day-hud')).toHaveCSS('display', 'none');
 
-  const beats = page.locator('[data-film-beat]');
-  await expect(beats).toHaveCount(3);
-  await expect(beats.nth(2)).toBeVisible();
-  expect(await beats.nth(2).evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
+    const panels = page.locator('.day-panel');
+    await expect(panels).toHaveCount(3);
+    await expect(panels.nth(2)).toBeVisible();
+    expect(await panels.nth(2).evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
+  } else {
+    await expect(page.locator('#day')).not.toHaveClass(/is-cinema/);
+    await expect(page.locator('html')).not.toHaveClass(/lenis/);
+
+    const beats = page.locator('[data-film-beat]');
+    await expect(beats).toHaveCount(3);
+    await expect(beats.nth(2)).toBeVisible();
+    expect(await beats.nth(2).evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
+  }
 });
 
 test('desktop hero enters before the user scrolls', async ({ page }) => {
@@ -234,40 +321,71 @@ test('mobile gets authored section motion without pinning', async ({ page }) => 
     .toBe(true);
 });
 
-test('desktop to mobile restores the stacked film and split text', async ({ page }) => {
+test('desktop to mobile restores the stacked story and split text', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
-  const filmTop = await page
-    .locator('#day')
-    .evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+  if (await hasDayStory(page)) {
+    await scrollDayPin(page, 0.5);
+    await expect(page.locator('.day-hud-count')).toHaveText('02 / 03');
+    await expect.poll(() => readDayTrackX(page), { timeout: 3000 }).toBe(-1440);
 
-  await page.evaluate((y) => window.scrollTo(0, y), filmTop + 1900);
-  await page.waitForTimeout(1600);
-  await expect(page.locator('[data-film-count]')).toHaveText('02 / 03');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(1800);
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(1800);
+    await expect(page.locator('.day-viewport')).toHaveCSS('position', 'relative');
+    await expect(page.locator('.day-hud')).toHaveCSS('display', 'none');
+    await expect.poll(() => readDayTrackX(page), { timeout: 3000 }).toBe(0);
+    await expect(page.locator('.day-hud-count')).toHaveText('01 / 03');
+    await expect(page.locator('html')).not.toHaveClass(/lenis/);
 
-  await expect(page.locator('#day')).not.toHaveClass(/is-cinema/);
-  await expect(page.locator('[data-film-count]')).toHaveText('01 / 03');
-  await expect(page.locator('html')).not.toHaveClass(/lenis/);
+    const panels = page.locator('.day-panel');
+    await expect(panels).toHaveCount(3);
 
-  const beats = page.locator('[data-film-beat]');
+    for (let index = 0; index < 3; index += 1) {
+      await expect(panels.nth(index)).toBeVisible();
+      expect(
+        await panels.nth(index).evaluate((element) => getComputedStyle(element).position),
+      ).toBe('static');
+    }
 
-  for (let index = 0; index < 3; index += 1) {
-    await expect(beats.nth(index)).toBeVisible();
     expect(
-      await beats.nth(index).evaluate((element) => {
-        const style = getComputedStyle(element);
-        return {
-          opacity: style.opacity,
-          position: style.position,
-          inlineOpacity: element.style.opacity,
-          inlineTransform: element.style.transform,
-        };
-      }),
-    ).toMatchObject({ opacity: '1', position: 'static', inlineOpacity: '', inlineTransform: '' });
+      await panels.evaluateAll((elements) =>
+        elements.map((element) => Math.round(element.getBoundingClientRect().left)),
+      ),
+    ).toEqual([0, 0, 0]);
+  } else {
+    const filmTop = await page
+      .locator('#day')
+      .evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+
+    await page.evaluate((y) => window.scrollTo(0, y), filmTop + 1900);
+    await page.waitForTimeout(1600);
+    await expect(page.locator('[data-film-count]')).toHaveText('02 / 03');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(1800);
+
+    await expect(page.locator('#day')).not.toHaveClass(/is-cinema/);
+    await expect(page.locator('[data-film-count]')).toHaveText('01 / 03');
+    await expect(page.locator('html')).not.toHaveClass(/lenis/);
+
+    const beats = page.locator('[data-film-beat]');
+
+    for (let index = 0; index < 3; index += 1) {
+      await expect(beats.nth(index)).toBeVisible();
+      expect(
+        await beats.nth(index).evaluate((element) => {
+          const style = getComputedStyle(element);
+          return {
+            opacity: style.opacity,
+            position: style.position,
+            inlineOpacity: element.style.opacity,
+            inlineTransform: element.style.transform,
+          };
+        }),
+      ).toMatchObject({ opacity: '1', position: 'static', inlineOpacity: '', inlineTransform: '' });
+    }
   }
 
   expect(await page.locator('.landing-manifesto h2[data-motion-split]').count()).toBe(0);
@@ -276,26 +394,63 @@ test('desktop to mobile restores the stacked film and split text', async ({ page
   );
 });
 
-test('mobile to desktop rebuilds the pinned cinema and split text', async ({ page }) => {
+test('mobile to desktop rebuilds the pinned story and split text', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.waitForTimeout(1200);
 
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.waitForTimeout(1900);
+  if (await hasDayStory(page)) {
+    await expect(page.locator('.day-viewport')).toHaveCSS('position', 'relative');
+    await expect(page.locator('.day-hud')).toHaveCSS('display', 'none');
 
-  await expect(page.locator('#day')).toHaveClass(/is-cinema/);
-  await expect(page.locator('.landing-film-stage')).toHaveCSS('position', 'sticky');
-  await expect(page.locator('[data-film-count]')).toHaveText('01 / 03');
-  await expect(page.locator('html')).toHaveClass(/lenis/);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(1900);
+
+    await expect(page.locator('.day-viewport')).toHaveCSS('position', 'sticky');
+    await expect(page.locator('.day-hud')).toHaveCSS('display', 'flex');
+    await expect(page.locator('.day-hud-count')).toHaveText('01 / 03');
+    await expect(page.locator('html')).toHaveClass(/lenis/);
+
+    await scrollDayPin(page, 0.5);
+    await expect(page.locator('.day-hud-count')).toHaveText('02 / 03');
+    await expect.poll(() => readDayTrackX(page), { timeout: 3000 }).toBe(-1440);
+  } else {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(1900);
+
+    await expect(page.locator('#day')).toHaveClass(/is-cinema/);
+    await expect(page.locator('.landing-film-stage')).toHaveCSS('position', 'sticky');
+    await expect(page.locator('[data-film-count]')).toHaveText('01 / 03');
+    await expect(page.locator('html')).toHaveClass(/lenis/);
+  }
+
   expect(await page.locator('.landing-manifesto h2[data-motion-split]').count()).toBe(1);
 });
 
-test('reduced motion removes the film dead space and keeps content visible', async ({
-  page,
-}) => {
+test('reduced motion removes the day pin and hides story chrome', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+
+  if (await hasDayStory(page)) {
+    await expect(page.locator('.story-day')).toBeVisible();
+    await expect(page.locator('.day-viewport')).toHaveCSS('position', 'relative');
+    await expect(page.locator('.day-hud')).toHaveCSS('display', 'none');
+    await expect(page.locator('.day-progress')).toHaveCSS('display', 'none');
+    await expect(page.locator('html')).not.toHaveClass(/lenis/);
+    await expect.poll(() => readDayTrackX(page)).toBe(0);
+
+    const panels = page.locator('.day-panel');
+    await expect(panels).toHaveCount(3);
+
+    for (let index = 0; index < 3; index += 1) {
+      await expect(panels.nth(index)).toBeVisible();
+      expect(
+        await panels.nth(index).evaluate((element) => getComputedStyle(element).position),
+      ).toBe('static');
+    }
+
+    return;
+  }
 
   await expect(page.locator('#day')).not.toHaveClass(/is-cinema/);
   await expect(page.locator('#day')).toHaveCSS('min-height', '0px');
@@ -311,8 +466,16 @@ test('reduced motion removes the film dead space and keeps content visible', asy
   }
 });
 
-test('film intro heading uses cream text on the ink field', async ({ page }) => {
+test('story ink panel uses paper text on the ink field', async ({ page }) => {
   await page.goto('/');
+
+  if (await hasDayStory(page)) {
+    const inkPanel = page.locator('.day-panel--ink');
+    await expect(inkPanel).toHaveCount(1);
+    await expect(inkPanel).toHaveCSS('color', 'rgb(242, 243, 241)');
+    await expect(inkPanel).toHaveCSS('background-color', 'rgb(23, 33, 38)');
+    return;
+  }
 
   await expect(page.locator('.landing-film-intro h2')).toHaveCSS(
     'color',
