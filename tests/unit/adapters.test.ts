@@ -1,13 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { DomainError } from '@/lib/domain';
-import { createAnalyticsModule, analyticsModule } from '@/server/db/adapters/analytics';
+import { createAnalyticsModule } from '@/server/db/adapters/analytics';
 import { createDailyPlanModule, dailyPlanModule } from '@/server/db/adapters/dailyPlan';
 import { createGoalModule, goalModule } from '@/server/db/adapters/goals';
-import {
-  createMilestoneModule,
-  milestoneModule,
-} from '@/server/db/adapters/milestones';
+import { createMilestoneModule, milestoneModule } from '@/server/db/adapters/milestones';
 import { createTaskModule, taskModule } from '@/server/db/adapters/tasks';
 import type { Database } from '@/server/db';
 import type { Goal, Milestone, Task } from '@/server/db/schema';
@@ -24,6 +21,7 @@ type Chain = PromiseLike<unknown> & {
   innerJoin: (...args: unknown[]) => Chain;
   where: (...args: unknown[]) => Chain;
   orderBy: (...args: unknown[]) => Chain;
+  groupBy: (...args: unknown[]) => Chain;
   limit: (...args: unknown[]) => Chain;
   offset: (...args: unknown[]) => Chain;
   values: (...args: unknown[]) => Chain;
@@ -53,6 +51,7 @@ function createFakeDb(results: unknown[]): FakeDb {
       innerJoin: () => node,
       where: () => node,
       orderBy: () => node,
+      groupBy: () => node,
       limit: () => node,
       offset: () => node,
       values: (values: unknown) => {
@@ -202,12 +201,7 @@ describe('goal adapter', () => {
   });
 
   it('lists goals with pagination defaults and clamps', async () => {
-    const fake = createFakeDb([
-      [makeGoal()],
-      [{ value: 2 }],
-      [],
-      [{ value: 0 }],
-    ]);
+    const fake = createFakeDb([[makeGoal()], [{ value: 2 }], [], [{ value: 0 }]]);
     const adapter = createGoalModule(fake.db);
 
     expect(await adapter.listGoals(USER_ID, { status: 'active' })).toEqual({
@@ -277,9 +271,7 @@ describe('milestone adapter', () => {
     );
     expect(error.fieldErrors).toEqual({ title: 'Enter a milestone title.' });
 
-    const empty = createMilestoneModule(
-      createFakeDb([[{ id: GOAL_ID }], [{ value: 0 }], []]).db,
-    );
+    const empty = createMilestoneModule(createFakeDb([[{ id: GOAL_ID }], [{ value: 0 }], []]).db);
     await expectDomainError(
       empty.addMilestone(USER_ID, GOAL_ID, { title: 'Step' }),
       'DATABASE_ERROR',
@@ -287,12 +279,7 @@ describe('milestone adapter', () => {
   });
 
   it('lists milestones and enforces goal ownership', async () => {
-    const fake = createFakeDb([
-      [{ id: GOAL_ID }],
-      [makeMilestone()],
-      [{ value: 1 }],
-      [],
-    ]);
+    const fake = createFakeDb([[{ id: GOAL_ID }], [makeMilestone()], [{ value: 1 }], []]);
     const adapter = createMilestoneModule(fake.db);
 
     expect(await adapter.listMilestones(USER_ID, GOAL_ID)).toEqual({
@@ -315,16 +302,10 @@ describe('milestone adapter', () => {
     await expectDomainError(adapter.setMilestoneComplete(USER_ID, 'bad', true), 'NOT_FOUND');
 
     const unowned = createMilestoneModule(createFakeDb([[]]).db);
-    await expectDomainError(
-      unowned.setMilestoneComplete(USER_ID, MILESTONE_ID, true),
-      'NOT_FOUND',
-    );
+    await expectDomainError(unowned.setMilestoneComplete(USER_ID, MILESTONE_ID, true), 'NOT_FOUND');
 
     const missing = createMilestoneModule(createFakeDb([[{ id: MILESTONE_ID }], []]).db);
-    await expectDomainError(
-      missing.setMilestoneComplete(USER_ID, MILESTONE_ID, true),
-      'NOT_FOUND',
-    );
+    await expectDomainError(missing.setMilestoneComplete(USER_ID, MILESTONE_ID, true), 'NOT_FOUND');
   });
 });
 
@@ -337,7 +318,11 @@ describe('task adapter', () => {
   });
 
   it('creates a task under an owned goal and optional milestone', async () => {
-    const created = makeTask({ milestoneId: MILESTONE_ID, priority: 'high', dueDate: '2026-12-26' });
+    const created = makeTask({
+      milestoneId: MILESTONE_ID,
+      priority: 'high',
+      dueDate: '2026-12-26',
+    });
     const fake = createFakeDb([[{ id: GOAL_ID }], [{ id: MILESTONE_ID }], [created]]);
     const task = await createTaskModule(fake.db).createTask(USER_ID, {
       goalId: GOAL_ID,
@@ -413,10 +398,7 @@ describe('task adapter', () => {
   });
 
   it('validates task query filters and lists with pagination', async () => {
-    const fake = createFakeDb([
-      [{ tasks: makeTask() }],
-      [{ value: 1 }],
-    ]);
+    const fake = createFakeDb([[{ tasks: makeTask() }], [{ value: 1 }]]);
     const adapter = createTaskModule(fake.db);
 
     expect(
@@ -436,10 +418,7 @@ describe('task adapter', () => {
 
     const noDb = createTaskModule(createFakeDb([]).db);
     await expectDomainError(noDb.listTasks(USER_ID, { goalId: 'bad' }), 'VALIDATION_ERROR');
-    await expectDomainError(
-      noDb.listTasks(USER_ID, { milestoneId: 'bad' }),
-      'VALIDATION_ERROR',
-    );
+    await expectDomainError(noDb.listTasks(USER_ID, { milestoneId: 'bad' }), 'VALIDATION_ERROR');
     await expectDomainError(
       noDb.listTasks(USER_ID, { isComplete: 'yes' as unknown as boolean }),
       'VALIDATION_ERROR',
@@ -477,10 +456,7 @@ describe('task adapter', () => {
     await expectDomainError(missing.updateTask(USER_ID, TASK_ID, { title: 'x' }), 'NOT_FOUND');
 
     const vanished = createTaskModule(createFakeDb([[{ tasks: makeTask() }], []]).db);
-    await expectDomainError(
-      vanished.updateTask(USER_ID, TASK_ID, { title: 'Gone' }),
-      'NOT_FOUND',
-    );
+    await expectDomainError(vanished.updateTask(USER_ID, TASK_ID, { title: 'Gone' }), 'NOT_FOUND');
   });
 
   it('toggles task completion for owned tasks', async () => {
@@ -497,15 +473,9 @@ describe('task adapter', () => {
     );
 
     const missing = createTaskModule(createFakeDb([[]]).db);
-    await expectDomainError(
-      missing.toggleTaskComplete(USER_ID, TASK_ID, true),
-      'NOT_FOUND',
-    );
+    await expectDomainError(missing.toggleTaskComplete(USER_ID, TASK_ID, true), 'NOT_FOUND');
     const emptyUpdate = createTaskModule(createFakeDb([[{ tasks: makeTask() }], []]).db);
-    await expectDomainError(
-      emptyUpdate.toggleTaskComplete(USER_ID, TASK_ID, true),
-      'NOT_FOUND',
-    );
+    await expectDomainError(emptyUpdate.toggleTaskComplete(USER_ID, TASK_ID, true), 'NOT_FOUND');
   });
 });
 
@@ -530,11 +500,10 @@ describe('daily plan adapter', () => {
       { tasks: makeTask({ id: 'medium', priority: 'medium', dueDate: '2026-12-25' }) },
     ];
     const fake = createFakeDb([rows]);
-    const page = await createDailyPlanModule(fake.db).buildDailyPlan(
-      USER_ID,
-      '2026-12-26',
-      { limit: 2, offset: 1 },
-    );
+    const page = await createDailyPlanModule(fake.db).buildDailyPlan(USER_ID, '2026-12-26', {
+      limit: 2,
+      offset: 1,
+    });
 
     expect(page).toMatchObject({
       total: 3,
@@ -546,50 +515,34 @@ describe('daily plan adapter', () => {
 });
 
 describe('analytics adapter', () => {
-  it('exposes default module functions', () => {
-    expect(typeof analyticsModule.computeDashboard).toBe('function');
-    expect(typeof analyticsModule.computeTrends).toBe('function');
-  });
-
-  it('computes dashboard summary from goal and task queries', async () => {
+  it('combines dashboard counts and daily trends', async () => {
     const fake = createFakeDb([
       [{ value: 2 }],
+      [{ total: 3, completed: 1 }],
       [
-        { tasks: makeTask({ id: 'a', isComplete: true }) },
-        { tasks: makeTask({ id: 'b', isComplete: false }) },
+        { day: '2026-12-26', created: 2, completed: 1 },
+        { day: '2026-12-25', created: 1, completed: 0 },
       ],
     ]);
-    const summary = await createAnalyticsModule(fake.db).computeDashboard(USER_ID);
 
-    expect(summary).toEqual({
+    const data = await createAnalyticsModule(fake.db).computeDashboardAndTrends(
+      USER_ID,
+      '2026-12-26',
+    );
+
+    expect(data.summary).toEqual({
       totalGoals: 2,
-      totalTasks: 2,
+      totalTasks: 3,
       completedTasks: 1,
-      completionRate: 0.5,
+      completionRate: 1 / 3,
     });
+    expect(data.trends.last7[6]).toEqual({ date: '2026-12-26', created: 2, completed: 1 });
+    expect(data.trends.last7[5]).toEqual({ date: '2026-12-25', created: 1, completed: 0 });
   });
 
-  it('computes trends and rejects invalid dates', async () => {
-    const fake = createFakeDb([
-      [
-        {
-          tasks: makeTask({
-            id: 'a',
-            createdAt: new Date('2026-12-26T10:00:00.000Z'),
-            isComplete: true,
-          }),
-        },
-      ],
-    ]);
-    const adapter = createAnalyticsModule(fake.db);
-
-    const trends = await adapter.computeTrends(USER_ID, '2026-12-26');
-    expect(trends.last7).toHaveLength(7);
-    expect(trends.last30).toHaveLength(30);
-    expect(trends.last7[6]).toEqual({ date: '2026-12-26', created: 1, completed: 1 });
-
+  it('rejects an invalid date before reading', async () => {
     await expectDomainError(
-      createAnalyticsModule(createFakeDb([]).db).computeTrends(USER_ID, 'bad'),
+      createAnalyticsModule(createFakeDb([]).db).computeDashboardAndTrends(USER_ID, 'bad'),
       'VALIDATION_ERROR',
     );
   });
