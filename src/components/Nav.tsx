@@ -6,24 +6,11 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { AuthControls } from '@/components/auth/AuthControls';
-
-const links = [
-  { href: '/overview', label: 'Overview' },
-  { href: '/goals', label: 'Goals' },
-  { href: '/tasks', label: 'Tasks' },
-  { href: '/analytics', label: 'Analytics' },
-] as const;
-
-function isCurrent(pathname: string, href: string) {
-  if (href === '/') {
-    return pathname === '/';
-  }
-
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
+import { useSession } from '@/auth/client';
 
 export default function Nav() {
   const pathname = usePathname();
+  const { data: session } = useSession();
   const [open, setOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -102,25 +89,7 @@ export default function Nav() {
           <span>{open ? 'Close' : 'Menu'}</span>
         </button>
         <nav id="site-nav" className={open ? 'site-nav is-open' : 'site-nav'} aria-label="Primary">
-          <ul className="nav-list">
-            {links.map(({ href, label }) => {
-              const current = isCurrent(pathname, href);
-
-              return (
-                <li key={href}>
-                  <Link
-                    className="nav-link"
-                    href={href}
-                    aria-current={current ? 'page' : undefined}
-                    onClick={closeMenu}
-                  >
-                    {label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <AuthControls onNavigate={closeMenu} />
+          {session ? <AuthControls onNavigate={closeMenu} /> : null}
         </nav>
       </div>
     </header>
