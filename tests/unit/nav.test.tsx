@@ -11,6 +11,10 @@ vi.mock('next/navigation', () => ({
   usePathname: usePathnameMock,
 }));
 
+vi.mock('@/auth/client', () => ({
+  useSession: () => ({ data: null }),
+}));
+
 vi.mock('@/components/auth/AuthControls', () => ({
   AuthControls: (props: { onNavigate?: () => void }) => {
     authPropsMock(props);
@@ -67,6 +71,20 @@ describe('Nav', () => {
     expect(screen.getByRole('link', { name: 'Tasks' })).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('button', { name: 'Auth action' })).toBeVisible();
     expect(authPropsMock).toHaveBeenCalledWith(expect.objectContaining({ onNavigate: expect.any(Function) }));
+  });
+
+  it('hides section links and guest auth controls on the landing route', () => {
+    usePathnameMock.mockReturnValue('/');
+
+    render(<Nav />);
+
+    expect(screen.getByRole('link', { name: 'Flowstate' })).toHaveAttribute('href', '/');
+    for (const label of ['Overview', 'Goals', 'Tasks', 'Analytics']) {
+      expect(screen.queryByRole('link', { name: label })).toBeNull();
+    }
+    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Create account' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Auth action' })).toBeNull();
   });
 
   it('marks nested goal routes as current', () => {
