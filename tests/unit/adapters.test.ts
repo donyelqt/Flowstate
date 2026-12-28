@@ -62,7 +62,7 @@ function createFakeDb(results: unknown[]): FakeDb {
         setCalls.push(values);
         return node;
       },
-      returning: () => Promise.resolve(result),
+      returning: () => (result instanceof Error ? Promise.reject(result) : Promise.resolve(result)),
       then: (onFulfilled, onRejected) => promise.then(onFulfilled, onRejected),
     };
 
@@ -255,6 +255,31 @@ describe('milestone adapter', () => {
       goalId: GOAL_ID,
       title: 'Third step',
       order: 2,
+    });
+  });
+
+  it('retries a milestone order after a unique violation using the maximum order', async () => {
+    const created = makeMilestone({ order: 3 });
+    const conflict = Object.assign(new Error('duplicate key value violates unique constraint'), {
+      code: '23505',
+    });
+    const fake = createFakeDb([
+      [{ id: GOAL_ID }],
+      [{ value: 2 }],
+      conflict,
+      [{ maxOrder: 2 }],
+      [created],
+    ]);
+
+    const milestone = await createMilestoneModule(fake.db).addMilestone(USER_ID, GOAL_ID, {
+      title: 'Fourth step',
+    });
+
+    expect(milestone).toEqual(created);
+    expect(fake.valuesCalls[1]).toEqual({
+      goalId: GOAL_ID,
+      title: 'Fourth step',
+      order: 3,
     });
   });
 
