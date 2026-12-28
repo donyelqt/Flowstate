@@ -98,8 +98,11 @@ const task: Task = {
   createdAt: new Date('2026-12-01T00:00:00.000Z'),
 };
 
-function renderPage(id = GOAL_ID) {
-  return GoalDetailPage({ params: Promise.resolve({ id }) });
+function renderPage(
+  id = GOAL_ID,
+  searchParams?: Promise<{ tasksPage?: string; milestonesPage?: string }>,
+) {
+  return GoalDetailPage({ params: Promise.resolve({ id }), searchParams });
 }
 
 describe('GoalDetailPage', () => {
@@ -185,5 +188,53 @@ describe('GoalDetailPage', () => {
 
     expect(screen.getByRole('heading', { name: 'This goal could not load.' })).toBeVisible();
     expect(screen.getByRole('alert')).toHaveTextContent('Could not load this goal. Try again.');
+  });
+
+  it('paginates tasks and milestones independently', async () => {
+    getGoalMock.mockResolvedValue(makeGoal());
+    listMilestonesMock.mockResolvedValue({
+      items: [milestone],
+      total: 150,
+      limit: 100,
+      offset: 0,
+    });
+    listTasksMock.mockResolvedValue({
+      items: [task],
+      total: 150,
+      limit: 100,
+      offset: 100,
+    });
+
+    render(await renderPage(GOAL_ID, Promise.resolve({ tasksPage: '2' })));
+
+    expect(listMilestonesMock).toHaveBeenCalledWith('user-1', GOAL_ID, { limit: 100 });
+    expect(listTasksMock).toHaveBeenCalledWith('user-1', {
+      goalId: GOAL_ID,
+      limit: 100,
+      offset: 100,
+    });
+    expect(screen.getByText('Showing 1-1 of 150')).toBeVisible();
+    expect(screen.getByText('Showing 101-101 of 150')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Previous' })).toHaveAttribute(
+      'href',
+      `/goals/${GOAL_ID}`,
+    );
+  });
+
+  it('shows an empty page when the requested page is past the end', async () => {
+    getGoalMock.mockResolvedValue(makeGoal());
+    listMilestonesMock.mockResolvedValue({ items: [], total: 0, limit: 100, offset: 0 });
+    listTasksMock.mockResolvedValue({ items: [], total: 150, limit: 100, offset: 400 });
+
+    render(await renderPage(GOAL_ID, Promise.resolve({ tasksPage: '5' })));
+
+    expect(listTasksMock).toHaveBeenCalledWith('user-1', {
+      goalId: GOAL_ID,
+      limit: 100,
+      offset: 400,
+    });
+    expect(screen.getByText('This page is empty.')).toBeVisible();
+    expect(screen.getByText('Page 5 is empty.')).toBeVisible();
+    expect(taskListMock).not.toHaveBeenCalled();
   });
 });
