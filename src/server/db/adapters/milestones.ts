@@ -48,12 +48,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-function firstRow(result: unknown): unknown {
-  if (Array.isArray(result)) return result[0];
-  if (isRecord(result) && Array.isArray(result.rows)) return result.rows[0];
-  return undefined;
-}
-
 function isMilestoneRow(value: unknown): value is MilestoneRow {
   if (!isRecord(value)) return false;
 
@@ -96,38 +90,80 @@ function isForeignKeyViolation(error: unknown): boolean {
   return errorCode(error) === '23503';
 }
 
-async function addMilestoneOrdered(
+type InsertMilestoneRow = MilestoneRow & { owned_id: string | null };
+
+type PendingMilestoneAdd = {
+  userId: string;
+  goalId: string;
+  title: string;
+  resolve: (milestone: Milestone) => void;
+  reject: (error: unknown) => void;
+};
+
+type MilestoneBatchQueue = {
+  items: PendingMilestoneAdd[];
+  timer: ReturnType<typeof setTimeout> | null;
+};
+
+const BATCH_DELAY_MS = 5;
+const batchQueues = new WeakMap<Database, MilestoneBatchQueue>();
+
+async function addMilestoneBatch(
   db: Database,
   userId: string,
   goalId: string,
-  title: string,
-): Promise<Milestone> {
+  payload: string,
+  count: number,
+): Promise<Milestone[]> {
   for (let attempt = 0; attempt < 20; attempt += 1) {
-    const [goal] = await db
-      .select({ id: goals.id })
-      .from(goals)
-      .where(and(eq(goals.id, goalId), eq(goals.userId, userId)))
-      .limit(1);
-
-    if (!goal) {
-      throw new DomainError('NOT_FOUND', 'Goal not found.');
-    }
-
     try {
-      const rows = await db.execute<MilestoneRow>(sql`
-        INSERT INTO milestones (goal_id, title, "order")
-        SELECT ${goalId}, ${title}, COALESCE(MAX(m."order"), -1) + 1
-        FROM milestones m
-        WHERE m.goal_id = ${goalId}
-        RETURNING milestones.*
+      const rows = await db.execute<InsertMilestoneRow>(sql`
+        WITH owned_goal AS (
+          SELECT id
+          FROM goals
+          WHERE id = ${goalId} AND user_id = ${userId}
+          LIMIT 1
+        ),
+        next_order AS (
+          SELECT COALESCE(MAX("order"), -1) + 1 AS start
+          FROM milestones
+          WHERE goal_id = ${goalId}
+        ),
+        input AS (
+          SELECT idx, title
+          FROM jsonb_to_recordset(${payload}::jsonb) AS input(idx int, title text)
+        ),
+        inserted AS (
+          INSERT INTO milestones (goal_id, title, "order")
+          SELECT owned_goal.id, input.title, next_order.start + input.idx
+          FROM owned_goal
+          CROSS JOIN next_order
+          CROSS JOIN input
+          RETURNING milestones.*
+        )
+        SELECT owned_goal.id AS owned_id, inserted.*
+        FROM owned_goal
+        LEFT JOIN inserted ON true
+        ORDER BY inserted."order"
       `);
 
-      const row = firstRow(rows);
-      if (!isMilestoneRow(row)) {
+      if (rows.length === 0) {
+        throw new DomainError('NOT_FOUND', 'Goal not found.');
+      }
+
+      const created: Milestone[] = [];
+      for (const row of rows) {
+        if (!isMilestoneRow(row)) {
+          throw new DomainError('DATABASE_ERROR', 'Could not add milestone.');
+        }
+        created.push(mapMilestone(row));
+      }
+
+      if (created.length !== count) {
         throw new DomainError('DATABASE_ERROR', 'Could not add milestone.');
       }
 
-      return mapMilestone(row);
+      return created;
     } catch (error) {
       if (isForeignKeyViolation(error)) {
         throw new DomainError('NOT_FOUND', 'Goal not found.');
@@ -135,7 +171,6 @@ async function addMilestoneOrdered(
 
       if (isUniqueViolation(error)) {
         if (attempt < 19) {
-          await new Promise((resolve) => setTimeout(resolve, 0));
           continue;
         }
 
@@ -147,6 +182,64 @@ async function addMilestoneOrdered(
   }
 
   throw new DomainError('CONFLICT', 'Could not add milestone.');
+}
+
+async function flushMilestoneBatch(db: Database, items: PendingMilestoneAdd[]): Promise<void> {
+  const groups = new Map<string, PendingMilestoneAdd[]>();
+
+  for (const item of items) {
+    const key = `${item.userId}\u0000${item.goalId}`;
+    const group = groups.get(key);
+
+    if (group) {
+      group.push(item);
+    } else {
+      groups.set(key, [item]);
+    }
+  }
+
+  await Promise.all(
+    Array.from(groups.values(), async (group) => {
+      try {
+        const { userId, goalId } = group[0];
+        const payload = JSON.stringify(group.map((item, idx) => ({ idx, title: item.title })));
+        const created = await addMilestoneBatch(db, userId, goalId, payload, group.length);
+
+        group.forEach((item, idx) => item.resolve(created[idx]));
+      } catch (error) {
+        for (const item of group) {
+          item.reject(error);
+        }
+      }
+    }),
+  );
+}
+
+function enqueueMilestoneAdd(
+  db: Database,
+  userId: string,
+  goalId: string,
+  title: string,
+): Promise<Milestone> {
+  return new Promise((resolve, reject) => {
+    let queue = batchQueues.get(db);
+
+    if (!queue) {
+      queue = { items: [], timer: null };
+      batchQueues.set(db, queue);
+    }
+
+    queue.items.push({ userId, goalId, title, resolve, reject });
+
+    if (queue.timer === null) {
+      queue.timer = setTimeout(() => {
+        queue.timer = null;
+        const items = queue.items;
+        queue.items = [];
+        void flushMilestoneBatch(db, items);
+      }, BATCH_DELAY_MS);
+    }
+  });
 }
 
 export function createMilestoneModule(db: Database): MilestoneModule {
@@ -166,7 +259,7 @@ export function createMilestoneModule(db: Database): MilestoneModule {
         throw new DomainError('NOT_FOUND', 'Goal not found.');
       }
 
-      return addMilestoneOrdered(db, userId, goalId, validation.data.title);
+      return enqueueMilestoneAdd(db, userId, goalId, validation.data.title);
     },
 
     async listMilestones(userId, goalId, query): Promise<Page<Milestone>> {

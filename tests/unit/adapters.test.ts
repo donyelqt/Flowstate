@@ -319,15 +319,16 @@ describe('milestone adapter', () => {
     expect(typeof milestoneModule.setMilestoneComplete).toBe('function');
   });
 
-  it('adds a milestone at max + 1 with an insert-select', async () => {
+  it('adds a milestone at max + 1 with one owned insert-select', async () => {
     const created = {
+      owned_id: GOAL_ID,
       id: MILESTONE_ID,
       goal_id: GOAL_ID,
       title: 'Third step',
       order: 2,
       is_complete: false,
     };
-    const fake = createFakeDb([[{ id: GOAL_ID }], [created]]);
+    const fake = createFakeDb([[created]]);
     const milestone = await createMilestoneModule(fake.db).addMilestone(USER_ID, GOAL_ID, {
       title: '  Third step  ',
     });
@@ -339,19 +340,131 @@ describe('milestone adapter', () => {
       order: 2,
       isComplete: false,
     });
+    expect(fake.select).not.toHaveBeenCalled();
     expect(fake.execute).toHaveBeenCalledTimes(1);
     expect(fake.transaction).not.toHaveBeenCalled();
   });
 
+  it('batches concurrent adds for the same user and goal into one insert', async () => {
+    const first = {
+      owned_id: GOAL_ID,
+      id: MILESTONE_ID,
+      goal_id: GOAL_ID,
+      title: 'First step',
+      order: 0,
+      is_complete: false,
+    };
+    const second = {
+      owned_id: GOAL_ID,
+      id: MILESTONE_ID_2,
+      goal_id: GOAL_ID,
+      title: 'Second step',
+      order: 1,
+      is_complete: false,
+    };
+    const fake = createFakeDb([]);
+    fake.execute.mockImplementation(async () => [first, second]);
+    const adapter = createMilestoneModule(fake.db);
+
+    const [a, b] = await Promise.all([
+      adapter.addMilestone(USER_ID, GOAL_ID, { title: 'First step' }),
+      adapter.addMilestone(USER_ID, GOAL_ID, { title: 'Second step' }),
+    ]);
+
+    expect(a).toEqual({
+      id: MILESTONE_ID,
+      goalId: GOAL_ID,
+      title: 'First step',
+      order: 0,
+      isComplete: false,
+    });
+    expect(b).toEqual({
+      id: MILESTONE_ID_2,
+      goalId: GOAL_ID,
+      title: 'Second step',
+      order: 1,
+      isComplete: false,
+    });
+    expect(fake.execute).toHaveBeenCalledTimes(1);
+    expect(fake.transaction).not.toHaveBeenCalled();
+  });
+
+  it('retries the whole batch when a concurrent insert wins an order', async () => {
+    const first = {
+      owned_id: GOAL_ID,
+      id: MILESTONE_ID,
+      goal_id: GOAL_ID,
+      title: 'First step',
+      order: 4,
+      is_complete: false,
+    };
+    const second = {
+      owned_id: GOAL_ID,
+      id: MILESTONE_ID_2,
+      goal_id: GOAL_ID,
+      title: 'Second step',
+      order: 5,
+      is_complete: false,
+    };
+    const fake = createFakeDb([]);
+    let attempt = 0;
+    fake.execute.mockImplementation(async () => {
+      attempt += 1;
+      if (attempt === 1) throw { code: '23505' };
+      return [first, second];
+    });
+    const adapter = createMilestoneModule(fake.db);
+
+    const [a, b] = await Promise.all([
+      adapter.addMilestone(USER_ID, GOAL_ID, { title: 'First step' }),
+      adapter.addMilestone(USER_ID, GOAL_ID, { title: 'Second step' }),
+    ]);
+
+    expect([a.order, b.order]).toEqual([4, 5]);
+    expect(fake.execute).toHaveBeenCalledTimes(2);
+    expect(fake.transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects the batch when the insert returns fewer rows than queued', async () => {
+    const fake = createFakeDb([]);
+    fake.execute.mockImplementation(async () => [
+      {
+        owned_id: GOAL_ID,
+        id: MILESTONE_ID,
+        goal_id: GOAL_ID,
+        title: 'First step',
+        order: 0,
+        is_complete: false,
+      },
+    ]);
+    const adapter = createMilestoneModule(fake.db);
+
+    const results = await Promise.allSettled([
+      adapter.addMilestone(USER_ID, GOAL_ID, { title: 'First step' }),
+      adapter.addMilestone(USER_ID, GOAL_ID, { title: 'Second step' }),
+    ]);
+
+    expect(results[0].status).toBe('rejected');
+    expect(results[1].status).toBe('rejected');
+    for (const result of results) {
+      if (result.status === 'rejected') {
+        expect(result.reason).toBeInstanceOf(DomainError);
+        expect((result.reason as DomainError).code).toBe('DATABASE_ERROR');
+      }
+    }
+    expect(fake.execute).toHaveBeenCalledTimes(1);
+  });
+
   it('retries when a concurrent insert wins the order', async () => {
     const created = {
+      owned_id: GOAL_ID,
       id: MILESTONE_ID,
       goal_id: GOAL_ID,
       title: 'Sixth step',
       order: 6,
       is_complete: false,
     };
-    const fake = createFakeDb([[{ id: GOAL_ID }], [{ id: GOAL_ID }]]);
+    const fake = createFakeDb([]);
     let attempt = 0;
     fake.execute.mockImplementation(async () => {
       attempt += 1;
@@ -374,8 +487,8 @@ describe('milestone adapter', () => {
     expect(fake.transaction).not.toHaveBeenCalled();
   });
 
-  it('returns DATABASE_ERROR when the insert-select returns no row', async () => {
-    const fake = createFakeDb([[{ id: GOAL_ID }], []]);
+  it('returns DATABASE_ERROR when the owned insert-select returns no inserted row', async () => {
+    const fake = createFakeDb([[{ owned_id: GOAL_ID }]]);
 
     await expectDomainError(
       createMilestoneModule(fake.db).addMilestone(USER_ID, GOAL_ID, { title: 'Step' }),
@@ -399,7 +512,7 @@ describe('milestone adapter', () => {
     );
     expect(error.fieldErrors).toEqual({ title: 'Enter a milestone title.' });
 
-    const empty = createMilestoneModule(createFakeDb([[{ id: GOAL_ID }], []]).db);
+    const empty = createMilestoneModule(createFakeDb([[{ owned_id: GOAL_ID }]]).db);
     await expectDomainError(
       empty.addMilestone(USER_ID, GOAL_ID, { title: 'Step' }),
       'DATABASE_ERROR',
