@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 import { AuthControls } from '@/components/auth/AuthControls';
+import { useSession } from '@/auth/client';
 
 const links = [
   { href: '/overview', label: 'Overview' },
@@ -24,6 +25,8 @@ function isCurrent(pathname: string, href: string) {
 
 export default function Nav() {
   const pathname = usePathname();
+  const { data: session } = useSession();
+  const isLanding = pathname === '/';
   const [open, setOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -102,25 +105,27 @@ export default function Nav() {
           <span>{open ? 'Close' : 'Menu'}</span>
         </button>
         <nav id="site-nav" className={open ? 'site-nav is-open' : 'site-nav'} aria-label="Primary">
-          <ul className="nav-list">
-            {links.map(({ href, label }) => {
-              const current = isCurrent(pathname, href);
+          {!isLanding && (
+            <ul className="nav-list">
+              {links.map(({ href, label }) => {
+                const current = isCurrent(pathname, href);
 
-              return (
-                <li key={href}>
-                  <Link
-                    className="nav-link"
-                    href={href}
-                    aria-current={current ? 'page' : undefined}
-                    onClick={closeMenu}
-                  >
-                    {label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          <AuthControls onNavigate={closeMenu} />
+                return (
+                  <li key={href}>
+                    <Link
+                      className="nav-link"
+                      href={href}
+                      aria-current={current ? 'page' : undefined}
+                      onClick={closeMenu}
+                    >
+                      {label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {!isLanding || Boolean(session) ? <AuthControls onNavigate={closeMenu} /> : null}
         </nav>
       </div>
     </header>
