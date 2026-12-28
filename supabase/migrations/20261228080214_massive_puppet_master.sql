@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "milestones_goal_order_unique" ON "milestones" USING btree ("goal_id","order");
