@@ -75,6 +75,22 @@ The shipped version is about 55% below the old median and about 2x candidate 1. 
 
 The intermediate 2-statement file is saved at `$env:TEMP\opencode\milestones-2stmt.ts`; it was not merged.
 
+## Batch milestone ledger
+
+Follow-up on `c144760`: coalesce concurrent milestone adds for the same user and goal inside one server process. Requests wait up to 5ms, then one CTE checks ownership and inserts the whole batch with `jsonb_to_recordset`. A unique order conflict retries the whole batch. The single-statement CTE replaces the separate ownership select and insert-select; the retry path no longer yields the event loop.
+
+Production build, local Postgres, one goal, 300 VUs in 100-VU waves 10s apart, 5 interleaved A/B pairs on the same machine. All runs had 303 requests, 300/0 checks, 0 HTTP failures, and no leaked `bench-user` goals.
+
+| Version                                                           | Statements per request/group | p95 median (range)              | Latency median | Server CPU per run | Verdict        |
+| ----------------------------------------------------------------- | ---------------------------- | ------------------------------- | -------------- | ------------------ | -------------- |
+| Baseline `c144760` (ownership select + insert-select per request) | 2 per request                | 478.99ms (393.65-614.38ms)      | 357.16ms       | 1.80-2.78s         | baseline       |
+| Candidate H2 (single owned CTE, no batch)                         | 1 per request                | 336.97ms (299.18-571.51ms, n=3) | 259.79ms       | not recorded       | not kept alone |
+| Shipped `9844935` (5ms batch window, one CTE per user+goal group) | 1 per user+goal group        | 232.59ms (208.73-261.84ms)      | 188.14ms       | 0.97-1.19s         | kept           |
+
+The batched version cuts interleaved p95 median by 51% and median latency by 47% against `c144760`. That is about 3.9x below the original 902.07ms p95 median, and about 2x below the previous 409.66ms ledger value from a different session. The local Next route floor with no DB work measured p95 200-430ms at 100 VUs, so this result is already within the framework overhead band. A 100x p95 reduction is not reachable by DB-side changes alone; it needs a different server/runtime or load profile.
+
+Rejected: advisory/row locks, pool sizes 2/4/6 (slower in probes), and 0ms/2ms batch windows (no consistent win over 5ms; 0 and 5 tied in 4 interleaved rounds). The single-statement CTE maps unowned goals to NOT_FOUND via 0 rows, foreign-key errors to NOT_FOUND, and missing inserted rows or count mismatch to DATABASE_ERROR. Unique conflicts retry. Real-DB checks cover 50 concurrent adds plus a temporary two-client 120-add race with contiguous orders 0..119 and owner/intruder isolation. Decision trail: `$env:TEMP\opencode\decisions-milestone-hillclimb.tsv`.
+
 ## Reproduce
 
 Build and start production:
@@ -110,7 +126,7 @@ Clean bench-user goals between runs. Expected: before exits 107 or 99 with faile
 
 ## App-level reproduction
 
-Build and start one implementation at a time on port 3101 with `BENCH_ENABLED=1` and `BENCH_SECRET=local-bench_secret`. Use the current waves script `bench/k6/milestones.js` with `VUS=300`. Compare the old implementation (parent `6adff17`) with the shipped merge `cca7bea`. The old baseline is 902.07ms median p95; the shipped result is 409.66ms median p95. The intermediate 2-statement run is recorded in the ledger, but its file is not in the repo.
+Build and start one implementation at a time on port 3101 with `BENCH_ENABLED=1` and `BENCH_SECRET=local-bench_secret`. Use the current waves script `bench/k6/milestones.js` with `VUS=300`. For the batch version compare `c144760` with `9844935`: the interleaved baseline is 478.99ms median p95 and the shipped result is 232.59ms median p95. The original ledger compared parent `6adff17` at 902.07ms with merge `cca7bea` at 409.66ms. The intermediate 2-statement run is recorded in the ledger, but its file is not in the repo.
 
 ## Limits
 
