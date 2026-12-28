@@ -1,8 +1,8 @@
 # Measure 300-VU task and milestone load before and after
 
 Date: 2026-12-28
-Commit under test: 55cc5c0
-Before scripts: 8ee0007
+Baseline run commit: `55cc5c0`
+Baseline run scripts: `8ee0007`
 Environment: production Next build on localhost:3101, local Postgres 17, k6 v2.2.0, one goal, one iteration per VU.
 
 Claim: 100-VU waves complete 300-VU task and milestone runs with 100% checks and 0 refused connections. Instant 300-VU runs fail the thresholds with 17-20% HTTP failures and 52-61 refusals.
@@ -11,7 +11,7 @@ The app code is the same in both runs. The difference is the k6 load profile.
 
 ## Before vs after: milestone waves 300
 
-The Results table below was measured on `55cc5c0` (old lock path). This is the headline before/after chain for milestone creates with the same 300-VU, 100-VU-wave harness.
+The Baseline run results table below was measured on `55cc5c0` (old lock path). This is the headline before/after chain for milestone creates with the same 300-VU, 100-VU-wave harness.
 
 | Stage                 | Commit           | Implementation                                          | Runs          | p95 per run (ms)                       | p95 median | Checks     |
 | --------------------- | ---------------- | ------------------------------------------------------- | ------------- | -------------------------------------- | ---------- | ---------- |
@@ -25,11 +25,26 @@ Speedups:
 
 - `902.07 / 232.59 = 3.88x` (old baseline vs interleaved batch median).
 - `902.07 / 242.80 = 3.72x` (old baseline vs fresh main median).
-- Strict same-session A/B: `478.99 / 232.59 = 2.06x`. Raw interleaved JSONs are at `$env:TEMP\opencode\milestone-hillclimb\interleave-*.json`; fresh main at `headtohead-milestones-r*.json`. Old `902.07ms` runs come from the Results table below.
+- Strict same-session A/B: `478.99 / 232.59 = 2.06x`. Raw interleaved JSONs are at `$env:TEMP\opencode\milestone-hillclimb\interleave-*.json`; fresh main at `headtohead-milestones-r*.json`. Old `902.07ms` runs come from the Baseline run results table below.
 - Tasks code did not change. Task waves moved from `326.86ms` (old session) to `387.30ms` (fresh main run), so do not claim task speedup.
-- All wave runs above passed with 300/0 checks and 0 HTTP failures. Instant 300 failures in the Results table are the connection-burst load profile, not app-code regressions.
+- All wave runs above passed with 300/0 checks and 0 HTTP failures. Instant 300 failures in the Baseline run results table are the connection-burst load profile, not app-code regressions.
 
-## Results
+## Root cause and fix: milestone latency
+
+Root cause: fan-in on one goal. A 100-VU wave sends many concurrent `addMilestone` calls to the same `goal_id`. The old path locked the goal row, read `MAX(order)`, and inserted, so concurrent creates serialized on the lock. Removing the lock exposed the next bottleneck: every request still ran its own ownership check and its own insert-select computing `MAX(order) + 1`. Collisions on the unique index `(goal_id, order)` threw `23505`, and retries added more round trips plus a `setTimeout(0)` event-loop yield.
+
+Fix chain:
+
+1. `cca7bea` (#234): remove the row lock. Use one insert-select and retry `23505`. Parallelized writes: `902.07ms` to `409.66ms` p95.
+2. Remove the retry `setTimeout(0)` yield: retry immediately instead of paying timer delay.
+3. Single owned CTE (H2): check ownership and insert in one statement using `owned_id` as the unowned sentinel.
+4. `9844935` (#236): coalesce concurrent same-user/same-goal adds in a 5ms window. Grouped requests run one CTE with `jsonb_to_recordset`: `owned_goal` checks ownership once, `next_order` computes `MAX + 1` once, and all rows insert with contiguous `start + idx` offsets. A `23505` retries the whole batch.
+
+Effect: 100 same-goal adds collapse from 100 insert attempts to one batch insert. Probe: 100 sequential adds took `499-629ms`; one batch insert took `7-15ms`. A 300-request wave flushed in roughly 12 groups of about 30 rows, not 300 DB writes. Interleaved p95 went from `478.99ms` to `232.59ms`; server CPU per wave went from `1.80-2.78s` to `0.97-1.19s`.
+
+Remaining bottleneck: the Next.js route/request floor. A no-DB noop at 100 VUs measured `200-430ms` p95. Current milestone p95 `232.59ms` sits inside that band, so further DB-side changes cannot reach 100x. Batching only helps concurrent same-user/same-goal traffic, and adds up to 5ms latency to an isolated add.
+
+## Baseline run results (55cc5c0, old lock path)
 
 Five alternating runs per side per script. Median and range in parentheses.
 
@@ -65,7 +80,7 @@ Full runs:
 | b5-milestones | milestones-before | 99   | 81.00% | 18.81%      | 57      | 1.85s    |
 | a5-milestones | milestones-wave   | 0    | 100%   | 0%          | 0       | 902.07ms |
 
-## Root cause
+## Baseline run root cause: instant 300 connection burst
 
 The instant 300 runs open 300 connections at once. The failed requests are TCP refusals, not HTTP 5xx. The refusals land in the first seconds of each run. A 100-VU instant run passes. The wave runs have 0 refusals.
 
