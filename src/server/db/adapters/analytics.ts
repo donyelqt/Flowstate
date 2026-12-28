@@ -1,15 +1,9 @@
 import { and, count, eq, gte, sql } from 'drizzle-orm';
 
-import { computeDashboardSummary, computeDashboardSummaryFromCounts } from '@/lib/analytics';
-import {
-  DomainError,
-  type AnalyticsData,
-  type AnalyticsModule,
-  type DashboardSummary,
-  type Trends,
-} from '@/lib/domain';
+import { computeDashboardSummaryFromCounts } from '@/lib/analytics';
+import { DomainError, type AnalyticsData } from '@/lib/domain';
 import { isIsoDate } from '@/lib/goalUtils';
-import { computeTrends as computeTaskTrends, computeTrendsFromDaily } from '@/lib/trends';
+import { computeTrendsFromDaily } from '@/lib/trends';
 
 import { getDb, type Database } from '../index';
 import { goals, tasks } from '../schema';
@@ -20,43 +14,9 @@ function startOfDaysAgo(today: string, days: number): Date {
   return new Date(Date.UTC(year, month - 1, day - (days - 1)));
 }
 
-export function createAnalyticsModule(db: Database): AnalyticsModule {
+export function createAnalyticsModule(db: Database) {
   return {
-    async computeDashboard(userId): Promise<DashboardSummary> {
-      const goalRows = await db
-        .select({ value: count() })
-        .from(goals)
-        .where(eq(goals.userId, userId));
-      const taskRows = await db
-        .select()
-        .from(tasks)
-        .innerJoin(goals, eq(tasks.goalId, goals.id))
-        .where(eq(goals.userId, userId));
-
-      return computeDashboardSummary({
-        totalGoals: Number(goalRows[0]?.value ?? 0),
-        tasks: taskRows.map((row) => row.tasks),
-      });
-    },
-
-    async computeTrends(userId, today): Promise<Trends> {
-      if (!isIsoDate(today)) {
-        throw new DomainError('VALIDATION_ERROR', 'Enter a valid date.');
-      }
-
-      const taskRows = await db
-        .select()
-        .from(tasks)
-        .innerJoin(goals, eq(tasks.goalId, goals.id))
-        .where(eq(goals.userId, userId));
-
-      return computeTaskTrends(
-        taskRows.map((row) => row.tasks),
-        today,
-      );
-    },
-
-    async computeDashboardAndTrends(userId, today): Promise<AnalyticsData> {
+    async computeDashboardAndTrends(userId: string, today: string): Promise<AnalyticsData> {
       if (!isIsoDate(today)) {
         throw new DomainError('VALIDATION_ERROR', 'Enter a valid date.');
       }
@@ -110,9 +70,7 @@ function getDefaultAnalyticsModule() {
   return createAnalyticsModule(getDb());
 }
 
-export const analyticsModule: AnalyticsModule = {
-  computeDashboard: (userId) => getDefaultAnalyticsModule().computeDashboard(userId),
-  computeTrends: (userId, today) => getDefaultAnalyticsModule().computeTrends(userId, today),
-  computeDashboardAndTrends: (userId, today) =>
+export const analyticsModule = {
+  computeDashboardAndTrends: (userId: string, today: string) =>
     getDefaultAnalyticsModule().computeDashboardAndTrends(userId, today),
 };
