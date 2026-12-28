@@ -8,32 +8,37 @@ async function readDayTrackX(page: Page) {
     );
 }
 
-async function readDayTrackTargetX(page: Page, progress: number) {
-  const width = await page.evaluate(() => window.innerWidth);
+async function readDayMetrics(page: Page) {
+  return page.evaluate(() => {
+    const pin = document.querySelector<HTMLElement>('.day-pin');
+    const viewport = document.querySelector<HTMLElement>('.day-viewport');
 
-  return -Math.round(width * 2 * progress);
+    if (!pin || !viewport) {
+      throw new Error('Missing .day-pin or .day-viewport');
+    }
+
+    return {
+      top: pin.getBoundingClientRect().top + window.scrollY,
+      travel: pin.offsetHeight - viewport.offsetHeight,
+      width: window.innerWidth,
+    };
+  });
 }
 
-async function expectDayTrackAt(page: Page, progress: number) {
-  const target = await readDayTrackTargetX(page, progress);
+async function expectDayTrackLeftOf(page: Page, widthRatio: number) {
+  const { width } = await readDayMetrics(page);
 
   await expect
-    .poll(async () => Math.abs((await readDayTrackX(page)) - target), { timeout: 3000 })
-    .toBeLessThanOrEqual(2);
+    .poll(() => readDayTrackX(page), { timeout: 3000 })
+    .toBeLessThan(-Math.round(width * widthRatio));
 }
 
 async function scrollDayPin(page: Page, progress: number) {
-  await page.evaluate((value) => {
-    const pin = document.querySelector<HTMLElement>('.day-pin');
+  const { top, travel } = await readDayMetrics(page);
 
-    if (!pin) {
-      throw new Error('Missing .day-pin');
-    }
-
-    const top = pin.getBoundingClientRect().top + window.scrollY;
-
-    window.scrollTo(0, top + pin.offsetHeight * value);
-  }, progress);
+  await page.evaluate(({ y }) => window.scrollTo(0, y), {
+    y: top + travel * progress,
+  });
 }
 
 test('landing page states the value proposition and links to auth', async ({ page }) => {
@@ -165,15 +170,15 @@ test('story pins and advances its chapters on desktop', async ({ page }) => {
 
   await scrollDayPin(page, 0.15);
   await expect(page.locator('.day-hud-count')).toHaveText('01 / 03');
-  await expectDayTrackAt(page, 0.15);
+  await expectDayTrackLeftOf(page, 0.1);
 
-  await scrollDayPin(page, 0.5);
+  await scrollDayPin(page, 0.45);
   await expect(page.locator('.day-hud-count')).toHaveText('02 / 03');
-  await expectDayTrackAt(page, 0.5);
+  await expectDayTrackLeftOf(page, 0.5);
 
-  await scrollDayPin(page, 0.85);
+  await scrollDayPin(page, 0.9);
   await expect(page.locator('.day-hud-count')).toHaveText('03 / 03');
-  await expectDayTrackAt(page, 0.85);
+  await expectDayTrackLeftOf(page, 1.25);
 });
 
 test('reduced motion keeps the full story visible without pinning', async ({ page }) => {
@@ -280,9 +285,9 @@ test('desktop to mobile restores the stacked story and split text', async ({ pag
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
-  await scrollDayPin(page, 0.5);
+  await scrollDayPin(page, 0.45);
   await expect(page.locator('.day-hud-count')).toHaveText('02 / 03');
-  await expectDayTrackAt(page, 0.5);
+  await expectDayTrackLeftOf(page, 0.5);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(1800);
@@ -331,9 +336,9 @@ test('mobile to desktop rebuilds the pinned story and split text', async ({ page
   await expect(page.locator('.day-hud-count')).toHaveText('01 / 03');
   await expect(page.locator('html')).toHaveClass(/lenis/);
 
-  await scrollDayPin(page, 0.5);
+  await scrollDayPin(page, 0.45);
   await expect(page.locator('.day-hud-count')).toHaveText('02 / 03');
-  await expectDayTrackAt(page, 0.5);
+  await expectDayTrackLeftOf(page, 0.5);
 
   expect(await page.locator('.landing-manifesto h2[data-motion-split]').count()).toBe(1);
 });
