@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+const DAY_MOTION_END = 0.7;
+
 async function readDayTrackX(page: Page) {
   return page
     .locator('.day-track')
@@ -25,12 +27,19 @@ async function readDayMetrics(page: Page) {
   });
 }
 
-async function expectDayTrackLeftOf(page: Page, widthRatio: number) {
+async function readDayTrackTargetX(page: Page, progress: number) {
   const { width } = await readDayMetrics(page);
+  const motion = Math.min(progress / DAY_MOTION_END, 1);
+
+  return -Math.round(width * 2 * motion);
+}
+
+async function expectDayTrackAt(page: Page, progress: number) {
+  const target = await readDayTrackTargetX(page, progress);
 
   await expect
-    .poll(() => readDayTrackX(page), { timeout: 3000 })
-    .toBeLessThan(-Math.round(width * widthRatio));
+    .poll(async () => Math.abs((await readDayTrackX(page)) - target), { timeout: 3000 })
+    .toBeLessThanOrEqual(2);
 }
 
 async function scrollDayPin(page: Page, progress: number) {
@@ -167,18 +176,53 @@ test('story pins and advances its chapters on desktop', async ({ page }) => {
   await expect(page.locator('.day-viewport')).toHaveCSS('position', 'sticky');
   await expect(page.locator('.day-hud-count')).toHaveText('01 / 03');
   await expect.poll(() => readDayTrackX(page)).toBe(0);
+  await expect
+    .poll(() =>
+      page
+        .locator('.day-panel--ink .day-media img')
+        .evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0),
+    )
+    .toBe(true);
 
   await scrollDayPin(page, 0.15);
   await expect(page.locator('.day-hud-count')).toHaveText('01 / 03');
-  await expectDayTrackLeftOf(page, 0.1);
+  await expectDayTrackAt(page, 0.15);
 
-  await scrollDayPin(page, 0.45);
+  await scrollDayPin(page, 0.4);
   await expect(page.locator('.day-hud-count')).toHaveText('02 / 03');
-  await expectDayTrackLeftOf(page, 0.5);
+  await expectDayTrackAt(page, 0.4);
 
-  await scrollDayPin(page, 0.9);
+  await scrollDayPin(page, DAY_MOTION_END);
   await expect(page.locator('.day-hud-count')).toHaveText('03 / 03');
-  await expectDayTrackLeftOf(page, 1.25);
+  await expectDayTrackAt(page, DAY_MOTION_END);
+
+  const viewport = page.locator('.day-viewport');
+  const nextSection = page.locator('.landing-manifesto');
+  const viewportHeight = await page.evaluate(() => window.innerHeight);
+
+  await expect
+    .poll(() => viewport.evaluate((element) => Math.round(element.getBoundingClientRect().top)))
+    .toBe(0);
+  await expect
+    .poll(async () => {
+      const box = await page.locator('.day-panel--ink').boundingBox();
+
+      return box ? Math.round(box.x) : null;
+    })
+    .toBe(0);
+  expect(
+    await nextSection.evaluate((element) => element.getBoundingClientRect().top),
+  ).toBeGreaterThanOrEqual(viewportHeight - 1);
+
+  await scrollDayPin(page, 0.92);
+  await expect(page.locator('.day-hud-count')).toHaveText('03 / 03');
+  await expectDayTrackAt(page, 0.92);
+  await expect
+    .poll(() => viewport.evaluate((element) => Math.round(element.getBoundingClientRect().top)))
+    .toBe(0);
+  expect(
+    await nextSection.evaluate((element) => element.getBoundingClientRect().top),
+  ).toBeGreaterThanOrEqual(viewportHeight - 1);
 });
 
 test('reduced motion keeps the full story visible without pinning', async ({ page }) => {
@@ -285,9 +329,9 @@ test('desktop to mobile restores the stacked story and split text', async ({ pag
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
-  await scrollDayPin(page, 0.45);
+  await scrollDayPin(page, 0.4);
   await expect(page.locator('.day-hud-count')).toHaveText('02 / 03');
-  await expectDayTrackLeftOf(page, 0.5);
+  await expectDayTrackAt(page, 0.4);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(1800);
@@ -336,9 +380,9 @@ test('mobile to desktop rebuilds the pinned story and split text', async ({ page
   await expect(page.locator('.day-hud-count')).toHaveText('01 / 03');
   await expect(page.locator('html')).toHaveClass(/lenis/);
 
-  await scrollDayPin(page, 0.45);
+  await scrollDayPin(page, 0.4);
   await expect(page.locator('.day-hud-count')).toHaveText('02 / 03');
-  await expectDayTrackLeftOf(page, 0.5);
+  await expectDayTrackAt(page, 0.4);
 
   expect(await page.locator('.landing-manifesto h2[data-motion-split]').count()).toBe(1);
 });
