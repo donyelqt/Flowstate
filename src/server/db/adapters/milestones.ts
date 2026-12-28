@@ -124,7 +124,7 @@ async function addMilestoneOrdered(
 
       const row = firstRow(rows);
       if (!isMilestoneRow(row)) {
-        throw new DomainError('NOT_FOUND', 'Goal not found.');
+        throw new DomainError('DATABASE_ERROR', 'Could not add milestone.');
       }
 
       return mapMilestone(row);
