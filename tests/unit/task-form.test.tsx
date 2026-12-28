@@ -2,14 +2,19 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { pushMock, refreshMock, createTaskActionMock, listMilestonesActionMock } = vi.hoisted(
-  () => ({
-    pushMock: vi.fn(),
-    refreshMock: vi.fn(),
-    createTaskActionMock: vi.fn(),
-    listMilestonesActionMock: vi.fn(),
-  }),
-);
+const {
+  pushMock,
+  refreshMock,
+  createTaskActionMock,
+  listMilestonesActionMock,
+  listGoalsActionMock,
+} = vi.hoisted(() => ({
+  pushMock: vi.fn(),
+  refreshMock: vi.fn(),
+  createTaskActionMock: vi.fn(),
+  listMilestonesActionMock: vi.fn(),
+  listGoalsActionMock: vi.fn(),
+}));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: pushMock, refresh: refreshMock }),
@@ -23,6 +28,10 @@ vi.mock('@/server/actions/milestones', () => ({
   addMilestoneAction: vi.fn(),
   setMilestoneCompleteAction: vi.fn(),
   listMilestonesAction: listMilestonesActionMock,
+}));
+
+vi.mock('@/server/actions/goals', () => ({
+  listGoalsAction: listGoalsActionMock,
 }));
 
 import { TaskForm } from '@/components/TaskForm';
@@ -56,6 +65,7 @@ describe('TaskForm', () => {
     createTaskActionMock.mockReset();
     listMilestonesActionMock.mockReset();
     listMilestonesActionMock.mockResolvedValue({ ok: true, data: makeMilestonePage() });
+    listGoalsActionMock.mockReset();
   });
 
   it('shows an empty state linking to goal creation when no goals exist', () => {
@@ -179,7 +189,10 @@ describe('TaskForm', () => {
       })
       .mockResolvedValueOnce({
         ok: false,
-        error: { code: 'INVALID_RELATION', message: 'Choose a milestone that belongs to the selected goal.' },
+        error: {
+          code: 'INVALID_RELATION',
+          message: 'Choose a milestone that belongs to the selected goal.',
+        },
       })
       .mockRejectedValueOnce(new Error('network down'));
 
@@ -203,5 +216,88 @@ describe('TaskForm', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('Could not create task. Try again.');
     });
     expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it('loads the next page of goals and reports the total', async () => {
+    const user = userEvent.setup();
+    const manyGoals = Array.from({ length: 100 }, (_, index) => ({
+      id: `goal-${index}`,
+      title: `Goal ${index + 1}`,
+    }));
+
+    listGoalsActionMock.mockResolvedValue({
+      ok: true,
+      data: {
+        items: Array.from({ length: 50 }, (_, index) => ({
+          id: `goal-${100 + index}`,
+          title: `Goal ${101 + index}`,
+        })),
+        total: 150,
+        limit: 100,
+        offset: 100,
+      },
+    });
+
+    render(<TaskForm goals={manyGoals} />);
+
+    expect(screen.getByRole('option', { name: 'Goal 100' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Load more goals' }));
+
+    expect(await screen.findByRole('option', { name: 'Goal 150' })).toBeVisible();
+    expect(screen.getByText('Showing 1-150 of 150 goals.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Load more goals' })).toBeNull();
+    expect(listGoalsActionMock).toHaveBeenCalledWith({ limit: 100, offset: 100 });
+  });
+
+  it('loads the next page of milestones and reports the total', async () => {
+    const user = userEvent.setup();
+
+    listMilestonesActionMock
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          items: Array.from({ length: 100 }, (_, index) => ({
+            id: `milestone-${index}`,
+            goalId: GOAL_ID,
+            title: `Milestone ${index + 1}`,
+            order: index,
+            isComplete: false,
+          })),
+          total: 150,
+          limit: 100,
+          offset: 0,
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          items: Array.from({ length: 50 }, (_, index) => ({
+            id: `milestone-${100 + index}`,
+            goalId: GOAL_ID,
+            title: `Milestone ${101 + index}`,
+            order: 100 + index,
+            isComplete: false,
+          })),
+          total: 150,
+          limit: 100,
+          offset: 100,
+        },
+      });
+
+    render(<TaskForm goals={goals} />);
+
+    await user.selectOptions(screen.getByLabelText('Goal'), GOAL_ID);
+    expect(await screen.findByRole('option', { name: 'Milestone 100' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Load more milestones' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Load more milestones' }));
+
+    expect(await screen.findByRole('option', { name: 'Milestone 150' })).toBeVisible();
+    expect(screen.getByText('Showing 1-150 of 150 milestones.')).toBeVisible();
+    expect(listMilestonesActionMock).toHaveBeenLastCalledWith(GOAL_ID, {
+      limit: 100,
+      offset: 100,
+    });
   });
 });
