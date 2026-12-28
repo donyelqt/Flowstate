@@ -3,16 +3,10 @@ import { and, count, eq, gte, sql } from 'drizzle-orm';
 import { computeDashboardSummaryFromCounts } from '@/lib/analytics';
 import { DomainError, type AnalyticsData } from '@/lib/domain';
 import { isIsoDate } from '@/lib/goalUtils';
-import { computeTrendsFromDaily } from '@/lib/trends';
+import { startOfDaysAgo, trendsFromDailyRows } from '@/lib/trends';
 
 import { getDb, type Database } from '../index';
 import { goals, tasks } from '../schema';
-
-function startOfDaysAgo(today: string, days: number): Date {
-  const [year, month, day] = today.split('-').map(Number);
-
-  return new Date(Date.UTC(year, month - 1, day - (days - 1)));
-}
 
 export function createAnalyticsModule(db: Database) {
   return {
@@ -53,14 +47,7 @@ export function createAnalyticsModule(db: Database) {
           totalTasks: stats?.total ?? 0,
           completedTasks: stats?.completed ?? 0,
         }),
-        trends: computeTrendsFromDaily(
-          dailyRows.map((row) => ({
-            date: row.day,
-            created: row.created,
-            completed: row.completed,
-          })),
-          today,
-        ),
+        trends: trendsFromDailyRows(dailyRows, today),
       };
     },
   };
