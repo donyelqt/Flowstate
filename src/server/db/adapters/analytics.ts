@@ -1,6 +1,6 @@
-import { count, eq } from 'drizzle-orm';
+import { and, count, eq, gte, sql } from 'drizzle-orm';
 
-import { computeDashboardSummary } from '@/lib/analytics';
+import { computeDashboardSummary, computeDashboardSummaryFromCounts } from '@/lib/analytics';
 import {
   DomainError,
   type AnalyticsData,
@@ -9,10 +9,16 @@ import {
   type Trends,
 } from '@/lib/domain';
 import { isIsoDate } from '@/lib/goalUtils';
-import { computeTrends as computeTaskTrends } from '@/lib/trends';
+import { computeTrends as computeTaskTrends, computeTrendsFromDaily } from '@/lib/trends';
 
 import { getDb, type Database } from '../index';
 import { goals, tasks } from '../schema';
+
+function startOfDaysAgo(today: string, days: number): Date {
+  const [year, month, day] = today.split('-').map(Number);
+
+  return new Date(Date.UTC(year, month - 1, day - (days - 1)));
+}
 
 export function createAnalyticsModule(db: Database): AnalyticsModule {
   return {
@@ -55,26 +61,46 @@ export function createAnalyticsModule(db: Database): AnalyticsModule {
         throw new DomainError('VALIDATION_ERROR', 'Enter a valid date.');
       }
 
-      const [goalRows, taskRows] = await Promise.all([
+      const since = startOfDaysAgo(today, 30);
+
+      const [goalRows, taskStats, dailyRows] = await Promise.all([
+        db.select({ value: count() }).from(goals).where(eq(goals.userId, userId)),
         db
-          .select({ value: count() })
-          .from(goals)
-          .where(eq(goals.userId, userId)),
-        db
-          .select()
+          .select({
+            total: sql<number>`count(*)::int`,
+            completed: sql<number>`count(*) filter (where ${tasks.isComplete})::int`,
+          })
           .from(tasks)
           .innerJoin(goals, eq(tasks.goalId, goals.id))
           .where(eq(goals.userId, userId)),
+        db
+          .select({
+            day: sql<string>`((tasks.created_at at time zone 'UTC')::date)::text`,
+            created: sql<number>`count(*)::int`,
+            completed: sql<number>`count(*) filter (where ${tasks.isComplete})::int`,
+          })
+          .from(tasks)
+          .innerJoin(goals, eq(tasks.goalId, goals.id))
+          .where(and(eq(goals.userId, userId), gte(tasks.createdAt, since)))
+          .groupBy(sql`1`),
       ]);
 
-      const taskList = taskRows.map((row) => row.tasks);
+      const stats = taskStats[0];
 
       return {
-        summary: computeDashboardSummary({
+        summary: computeDashboardSummaryFromCounts({
           totalGoals: Number(goalRows[0]?.value ?? 0),
-          tasks: taskList,
+          totalTasks: stats?.total ?? 0,
+          completedTasks: stats?.completed ?? 0,
         }),
-        trends: computeTaskTrends(taskList, today),
+        trends: computeTrendsFromDaily(
+          dailyRows.map((row) => ({
+            date: row.day,
+            created: row.created,
+            completed: row.completed,
+          })),
+          today,
+        ),
       };
     },
   };
