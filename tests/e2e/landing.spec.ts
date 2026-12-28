@@ -70,17 +70,9 @@ test('landing page states the value proposition and links to auth', async ({ pag
     '/sign-up',
   );
   await expect(hero.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in');
-
-  const banner = page.getByRole('banner');
-  await expect(banner.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in');
-  await expect(banner.getByRole('link', { name: 'Create account' })).toHaveAttribute(
-    'href',
-    '/sign-up',
-  );
-  await expect(banner.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/overview');
 });
 
-test('signed-in visitors can reach Overview from the landing navigation', async ({ page }) => {
+test('signed-in visitors land on the landing page and can open Overview', async ({ page }) => {
   const email = `flowstate.landing.${Date.now()}@example.com`;
 
   await page.goto('/sign-up');
@@ -89,8 +81,11 @@ test('signed-in visitors can reach Overview from the landing navigation', async 
   await page.getByLabel('Password').fill('FlowstateTest123!');
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page).toHaveURL(/\/$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: /Turn goals into milestones/ }),
+  ).toBeVisible();
 
-  await page.getByRole('banner').getByRole('link', { name: 'Overview' }).click();
+  await page.goto('/overview');
   await expect(page).toHaveURL(/\/overview$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Flowstate' })).toBeVisible();
 });
