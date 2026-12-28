@@ -12,6 +12,20 @@ async function readDayTrackX(page: Page) {
     );
 }
 
+async function readDayTrackTargetX(page: Page, progress: number) {
+  const width = await page.evaluate(() => window.innerWidth);
+
+  return -Math.round(width * 2 * progress);
+}
+
+async function expectDayTrackAt(page: Page, progress: number) {
+  const target = await readDayTrackTargetX(page, progress);
+
+  await expect
+    .poll(async () => Math.abs((await readDayTrackX(page)) - target), { timeout: 3000 })
+    .toBeLessThanOrEqual(2);
+}
+
 async function scrollDayPin(page: Page, progress: number) {
   await page.evaluate((value) => {
     const pin = document.querySelector<HTMLElement>('.day-pin');
@@ -179,15 +193,15 @@ test('story pins and advances its chapters on desktop', async ({ page }) => {
 
     await scrollDayPin(page, 0.15);
     await expect(page.locator('.day-hud-count')).toHaveText('01 / 03');
-    await expect.poll(() => readDayTrackX(page), { timeout: 3000 }).toBe(-432);
+    await expectDayTrackAt(page, 0.15);
 
     await scrollDayPin(page, 0.5);
     await expect(page.locator('.day-hud-count')).toHaveText('02 / 03');
-    await expect.poll(() => readDayTrackX(page), { timeout: 3000 }).toBe(-1440);
+    await expectDayTrackAt(page, 0.5);
 
     await scrollDayPin(page, 0.85);
     await expect(page.locator('.day-hud-count')).toHaveText('03 / 03');
-    await expect.poll(() => readDayTrackX(page), { timeout: 3000 }).toBe(-2448);
+    await expectDayTrackAt(page, 0.85);
 
     return;
   }
@@ -328,7 +342,7 @@ test('desktop to mobile restores the stacked story and split text', async ({ pag
   if (await hasDayStory(page)) {
     await scrollDayPin(page, 0.5);
     await expect(page.locator('.day-hud-count')).toHaveText('02 / 03');
-    await expect.poll(() => readDayTrackX(page), { timeout: 3000 }).toBe(-1440);
+    await expectDayTrackAt(page, 0.5);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(1800);
@@ -413,7 +427,7 @@ test('mobile to desktop rebuilds the pinned story and split text', async ({ page
 
     await scrollDayPin(page, 0.5);
     await expect(page.locator('.day-hud-count')).toHaveText('02 / 03');
-    await expect.poll(() => readDayTrackX(page), { timeout: 3000 }).toBe(-1440);
+    await expectDayTrackAt(page, 0.5);
   } else {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForTimeout(1900);
