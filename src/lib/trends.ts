@@ -5,6 +5,12 @@ export type TrendTask = {
   isComplete: boolean;
 };
 
+export type DailyCount = {
+  date: string;
+  created: number;
+  completed: number;
+};
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function parseDateKey(value: string): Date {
@@ -48,39 +54,57 @@ export function buildDateRange(today: string, days: number): string[] {
   return dates;
 }
 
+function dailyCountsFromTasks(tasks: readonly TrendTask[]): DailyCount[] {
+  const counts = new Map<string, DailyCount>();
+
+  for (const task of tasks) {
+    const key = toDateKey(task.createdAt);
+
+    if (!key) {
+      continue;
+    }
+
+    const entry = counts.get(key) ?? { date: key, created: 0, completed: 0 };
+    entry.created += 1;
+
+    if (task.isComplete) {
+      entry.completed += 1;
+    }
+
+    counts.set(key, entry);
+  }
+
+  return [...counts.values()];
+}
+
+function fillCounts(dates: readonly string[], counts: readonly DailyCount[]): TrendPoint[] {
+  const byDate = new Map(counts.map((count) => [count.date, count]));
+
+  return dates.map((date) => {
+    const entry = byDate.get(date);
+    return {
+      date,
+      created: entry?.created ?? 0,
+      completed: entry?.completed ?? 0,
+    };
+  });
+}
+
 export function computeTrend(
   tasks: readonly TrendTask[],
   today: string,
   days: number,
 ): TrendPoint[] {
-  const points = buildDateRange(today, days).map((date) => ({
-    date,
-    created: 0,
-    completed: 0,
-  }));
-  const buckets = new Map(points.map((point) => [point.date, point]));
+  return fillCounts(buildDateRange(today, days), dailyCountsFromTasks(tasks));
+}
 
-  for (const task of tasks) {
-    const key = toDateKey(task.createdAt);
-    const bucket = key ? buckets.get(key) : undefined;
-
-    if (!bucket) {
-      continue;
-    }
-
-    bucket.created += 1;
-
-    if (task.isComplete) {
-      bucket.completed += 1;
-    }
-  }
-
-  return points;
+export function computeTrendsFromDaily(counts: readonly DailyCount[], today: string): Trends {
+  return {
+    last7: fillCounts(buildDateRange(today, 7), counts),
+    last30: fillCounts(buildDateRange(today, 30), counts),
+  };
 }
 
 export function computeTrends(tasks: readonly TrendTask[], today: string): Trends {
-  return {
-    last7: computeTrend(tasks, today, 7),
-    last30: computeTrend(tasks, today, 30),
-  };
+  return computeTrendsFromDaily(dailyCountsFromTasks(tasks), today);
 }

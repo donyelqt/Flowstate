@@ -15,16 +15,25 @@ export function computeCompletionRate(completedTasks: number, totalTasks: number
   return completed / totalTasks;
 }
 
-export function computeDashboardSummary({ totalGoals, tasks }: DashboardInput): DashboardSummary {
-  const totalTasks = tasks.length;
-  const completedTasks = tasks.filter((task) => task.isComplete).length;
-
+export function computeDashboardSummaryFromCounts(input: {
+  totalGoals: number;
+  totalTasks: number;
+  completedTasks: number;
+}): DashboardSummary {
   return {
-    totalGoals,
-    totalTasks,
-    completedTasks,
-    completionRate: computeCompletionRate(completedTasks, totalTasks),
+    totalGoals: input.totalGoals,
+    totalTasks: input.totalTasks,
+    completedTasks: input.completedTasks,
+    completionRate: computeCompletionRate(input.completedTasks, input.totalTasks),
   };
+}
+
+export function computeDashboardSummary({ totalGoals, tasks }: DashboardInput): DashboardSummary {
+  return computeDashboardSummaryFromCounts({
+    totalGoals,
+    totalTasks: tasks.length,
+    completedTasks: tasks.filter((task) => task.isComplete).length,
+  });
 }
 
 export function formatCompletionRate(rate: number): string {
