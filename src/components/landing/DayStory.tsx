@@ -40,75 +40,128 @@ export function DayStory() {
       return;
     }
 
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const desktop = window.matchMedia('(min-width: 1024px)').matches;
-
-    if (reduce || !desktop) {
-      return;
-    }
-
+    const desktopQuery = window.matchMedia('(min-width: 1024px)');
+    const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let cancelled = false;
+    let generation = 0;
     let context: { revert: () => void } | null = null;
+    let loadHandler: (() => void) | null = null;
+    let refreshTimer: number | undefined;
 
-    const build = async () => {
-      const [{ gsap }, { ScrollTrigger }] = await Promise.all([
-        import('gsap'),
-        import('gsap/ScrollTrigger'),
-      ]);
+    const reset = () => {
+      const count = pin.querySelector<HTMLElement>('.day-hud-count');
 
+      if (count) {
+        count.textContent = '01 / 03';
+      }
+    };
+
+    const teardown = () => {
+      generation += 1;
+
+      if (context) {
+        context.revert();
+        context = null;
+      }
+
+      if (loadHandler) {
+        window.removeEventListener('load', loadHandler);
+        loadHandler = null;
+      }
+
+      if (refreshTimer !== undefined) {
+        window.clearTimeout(refreshTimer);
+        refreshTimer = undefined;
+      }
+
+      reset();
+    };
+
+    const build = async (id: number) => {
+      try {
+        const [{ gsap }, { ScrollTrigger }] = await Promise.all([
+          import('gsap'),
+          import('gsap/ScrollTrigger'),
+        ]);
+
+        if (cancelled || id !== generation) {
+          return;
+        }
+
+        if (reduceQuery.matches || !desktopQuery.matches) {
+          return;
+        }
+
+        gsap.registerPlugin(ScrollTrigger);
+
+        context = gsap.context(() => {
+          const track = pin.querySelector<HTMLElement>('.day-track');
+          const fill = pin.querySelector<HTMLElement>('.day-progress span');
+          const count = pin.querySelector<HTMLElement>('.day-hud-count');
+
+          if (!track || !fill || !count) {
+            return;
+          }
+
+          gsap.to(track, {
+            x: () => -2 * window.innerWidth,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: pin,
+              start: 'top top',
+              end: () => `+=${pin.offsetHeight}`,
+              scrub: 1,
+              invalidateOnRefresh: true,
+              onUpdate: (self) => {
+                const index = self.progress < 1 / 3 ? 0 : self.progress < 2 / 3 ? 1 : 2;
+
+                count.textContent = `${String(index + 1).padStart(2, '0')} / 03`;
+                gsap.set(fill, { scaleX: self.progress });
+              },
+            },
+          });
+
+          const refresh = () => {
+            if (!cancelled && id === generation) {
+              ScrollTrigger.refresh();
+            }
+          };
+
+          loadHandler = refresh;
+          window.addEventListener('load', refresh);
+          document.fonts?.ready.then(refresh).catch(() => {});
+          refreshTimer = window.setTimeout(refresh, 400);
+        }, pin);
+      } catch {
+        if (id === generation) {
+          teardown();
+        }
+      }
+    };
+
+    const applyMode = () => {
       if (cancelled) {
         return;
       }
 
-      gsap.registerPlugin(ScrollTrigger);
+      teardown();
 
-      context = gsap.context(() => {
-        const track = pin.querySelector<HTMLElement>('.day-track');
-        const fill = pin.querySelector<HTMLElement>('.day-progress span');
-        const count = pin.querySelector<HTMLElement>('.day-hud-count');
+      if (reduceQuery.matches || !desktopQuery.matches) {
+        return;
+      }
 
-        if (!track || !fill || !count) {
-          return;
-        }
-
-        const tween = gsap.to(track, {
-          x: () => -2 * window.innerWidth,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: pin,
-            start: 'top top',
-            end: () => `+=${pin.offsetHeight}`,
-            scrub: 1,
-            invalidateOnRefresh: true,
-            onUpdate: (self) => {
-              const index = self.progress < 1 / 3 ? 0 : self.progress < 2 / 3 ? 1 : 2;
-
-              count.textContent = `${String(index + 1).padStart(2, '0')} / 03`;
-              gsap.set(fill, { scaleX: self.progress });
-            },
-          },
-        });
-
-        const refresh = () => {
-          if (!cancelled) {
-            ScrollTrigger.refresh();
-          }
-        };
-
-        window.addEventListener('load', refresh);
-        document.fonts?.ready.then(refresh).catch(() => {});
-        window.setTimeout(refresh, 400);
-
-        return tween;
-      }, pin);
+      void build(generation);
     };
 
-    void build();
+    desktopQuery.addEventListener('change', applyMode);
+    reduceQuery.addEventListener('change', applyMode);
+    applyMode();
 
     return () => {
       cancelled = true;
-      context?.revert();
-      context = null;
+      desktopQuery.removeEventListener('change', applyMode);
+      reduceQuery.removeEventListener('change', applyMode);
+      teardown();
     };
   }, []);
 
