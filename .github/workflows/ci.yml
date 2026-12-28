@@ -76,6 +76,8 @@ jobs:
         run: npm ci
       - name: Migrate database
         run: npx drizzle-kit migrate
+      - name: Milestone lock and auth tests
+        run: FLOWSTATE_REAL_DB=1 npx vitest run tests/unit/milestones.lock.real.test.ts
       - name: Install Playwright
         run: npx playwright install --with-deps chromium
       - name: Build
