@@ -7,7 +7,7 @@ import { createGoalModule, goalModule } from '@/server/db/adapters/goals';
 import { createMilestoneModule, milestoneModule } from '@/server/db/adapters/milestones';
 import { createTaskModule, taskModule } from '@/server/db/adapters/tasks';
 import type { Database } from '@/server/db';
-import type { Goal, Milestone, Task } from '@/server/db/schema';
+import { goals, milestones, type Goal, type Milestone, type Task } from '@/server/db/schema';
 
 const USER_ID = 'user-1';
 const GOAL_ID = '11111111-1111-4111-8111-111111111111';
@@ -30,34 +30,61 @@ type Chain = PromiseLike<unknown> & {
   returning: (...args: unknown[]) => Promise<unknown>;
 };
 
-type FakeDb = {
-  db: Database;
+type FakeCalls = {
+  forCalls: string[];
+  fromCalls: unknown[];
+};
+
+type FakeClient = {
+  client: Database;
   select: ReturnType<typeof vi.fn>;
   insert: ReturnType<typeof vi.fn>;
   update: ReturnType<typeof vi.fn>;
   delete: ReturnType<typeof vi.fn>;
+};
+
+type FakeDb = {
+  db: Database;
+  tx: Database;
+  select: ReturnType<typeof vi.fn>;
+  insert: ReturnType<typeof vi.fn>;
+  update: ReturnType<typeof vi.fn>;
+  delete: ReturnType<typeof vi.fn>;
+  txSelect: ReturnType<typeof vi.fn>;
+  txInsert: ReturnType<typeof vi.fn>;
+  txUpdate: ReturnType<typeof vi.fn>;
+  txDelete: ReturnType<typeof vi.fn>;
   valuesCalls: unknown[];
   setCalls: unknown[];
   forCalls: string[];
+  txForCalls: string[];
+  dbForCalls: string[];
+  txFromCalls: unknown[];
+  dbFromCalls: unknown[];
   transaction: ReturnType<typeof vi.fn>;
+  didRollback: () => boolean;
 };
 
 function createFakeDb(results: unknown[]): FakeDb {
   const queue = [...results];
   const valuesCalls: unknown[] = [];
   const setCalls: unknown[] = [];
-  const forCalls: string[] = [];
+  const dbCalls: FakeCalls = { forCalls: [], fromCalls: [] };
+  const txCalls: FakeCalls = { forCalls: [], fromCalls: [] };
 
-  const chain = (result: unknown): Chain => {
+  const createChain = (result: unknown, calls: FakeCalls): Chain => {
     const promise = Promise.resolve(result);
     const node: Chain = {
-      from: () => node,
+      from: (...args: unknown[]) => {
+        calls.fromCalls.push(args[0]);
+        return node;
+      },
       innerJoin: () => node,
       where: () => node,
       orderBy: () => node,
       groupBy: () => node,
       for: (mode: string) => {
-        forCalls.push(mode);
+        calls.forCalls.push(mode);
         return node;
       },
       limit: () => node,
@@ -77,25 +104,56 @@ function createFakeDb(results: unknown[]): FakeDb {
     return node;
   };
 
-  const next = () => chain(queue.shift());
-  const select = vi.fn(() => next());
-  const insert = vi.fn(() => next());
-  const update = vi.fn(() => next());
-  const remove = vi.fn(() => next());
-  const transaction = vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
-    callback({ select, insert, update, delete: remove }),
-  );
+  const createClient = (calls: FakeCalls): FakeClient => {
+    const next = () => createChain(queue.shift(), calls);
+    const select = vi.fn(() => next());
+    const insert = vi.fn(() => next());
+    const update = vi.fn(() => next());
+    const remove = vi.fn(() => next());
+
+    return {
+      client: { select, insert, update, delete: remove } as unknown as Database,
+      select,
+      insert,
+      update,
+      delete: remove,
+    };
+  };
+
+  const dbClient = createClient(dbCalls);
+  const txClient = createClient(txCalls);
+  let rolledBack = false;
+
+  // Keep db and tx distinct so a query on the wrong client fails the test.
+  const transaction = vi.fn(async (callback: (tx: unknown) => Promise<unknown>) => {
+    try {
+      return await callback(txClient.client);
+    } catch (error) {
+      rolledBack = true;
+      throw error;
+    }
+  });
 
   return {
-    db: { select, insert, update, delete: remove, transaction } as unknown as Database,
-    select,
-    insert,
-    update,
-    delete: remove,
-    transaction,
-    forCalls,
+    db: { ...dbClient.client, transaction } as unknown as Database,
+    tx: txClient.client,
+    select: dbClient.select,
+    insert: dbClient.insert,
+    update: dbClient.update,
+    delete: dbClient.delete,
+    txSelect: txClient.select,
+    txInsert: txClient.insert,
+    txUpdate: txClient.update,
+    txDelete: txClient.delete,
     valuesCalls,
     setCalls,
+    forCalls: dbCalls.forCalls,
+    txForCalls: txCalls.forCalls,
+    dbForCalls: dbCalls.forCalls,
+    txFromCalls: txCalls.fromCalls,
+    dbFromCalls: dbCalls.fromCalls,
+    transaction,
+    didRollback: () => rolledBack,
   };
 }
 
@@ -256,7 +314,7 @@ describe('milestone adapter', () => {
     expect(typeof milestoneModule.setMilestoneComplete).toBe('function');
   });
 
-  it('adds a milestone with the next order value', async () => {
+  it('adds a milestone at max + 1', async () => {
     const created = makeMilestone({ order: 2 });
     const fake = createFakeDb([[{ id: GOAL_ID }], [{ maxOrder: 1 }], [created]]);
     const milestone = await createMilestoneModule(fake.db).addMilestone(USER_ID, GOAL_ID, {
@@ -281,12 +339,34 @@ describe('milestone adapter', () => {
 
     expect(milestone).toEqual(created);
     expect(fake.transaction).toHaveBeenCalledTimes(1);
-    expect(fake.forCalls).toContain('update');
+    expect(fake.tx).not.toBe(fake.db);
+    expect(fake.txSelect).toHaveBeenCalledTimes(2);
+    expect(fake.txInsert).toHaveBeenCalledTimes(1);
+    expect(fake.select).not.toHaveBeenCalled();
+    expect(fake.insert).not.toHaveBeenCalled();
+    expect(fake.txForCalls).toEqual(['update']);
+    expect(fake.dbForCalls).toEqual([]);
+    expect(fake.txFromCalls[0]).toBe(goals);
+    expect(fake.txFromCalls[1]).toBe(milestones);
+    expect(fake.dbFromCalls).toEqual([]);
     expect(fake.valuesCalls[0]).toEqual({
       goalId: GOAL_ID,
       title: 'Sixth step',
       order: 6,
     });
+  });
+
+  it('rolls back the goal transaction when the insert returns no row', async () => {
+    const fake = createFakeDb([[{ id: GOAL_ID }], [{ maxOrder: 5 }], []]);
+    const adapter = createMilestoneModule(fake.db);
+
+    await expectDomainError(
+      adapter.addMilestone(USER_ID, GOAL_ID, { title: 'Step' }),
+      'DATABASE_ERROR',
+    );
+
+    expect(fake.didRollback()).toBe(true);
+    expect(fake.txInsert).toHaveBeenCalledTimes(1);
   });
 
   it('rejects invalid goals, ownership, input, and missing insert rows', async () => {
