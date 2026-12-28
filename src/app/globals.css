@@ -1849,14 +1849,15 @@ table.sr-only {
   padding-top: 48px;
 }
 
-.landing-chain-board::before {
-  content: '';
+.landing-chain-rail {
   position: absolute;
   top: 20px;
-  left: 0;
   right: 0;
+  left: 0;
   height: 2px;
   background: var(--landing-cyan);
+  transform: scaleX(1);
+  transform-origin: left center;
 }
 
 .landing-chain-item::before {
@@ -3771,7 +3772,7 @@ table.sr-only {
 
 .landing-film {
   position: relative;
-  min-height: 400svh;
+  min-height: 0;
   background-color: var(--landing-ink);
   background-image: var(--landing-paper-texture);
   color: var(--landing-card);
@@ -3788,6 +3789,7 @@ table.sr-only {
 
 .landing-film-intro .landing-workflow-head h2 {
   max-width: 14ch;
+  color: var(--landing-card);
   font-size: clamp(2.75rem, 5.2vw, 5rem);
   line-height: 0.98;
   letter-spacing: -0.045em;
@@ -4159,6 +4161,10 @@ table.sr-only {
 }
 
 @media (min-width: 64rem) {
+  .landing-film.is-cinema {
+    min-height: 400svh;
+  }
+
   .landing-film.is-cinema .landing-film-stage {
     position: sticky;
     top: 0;
