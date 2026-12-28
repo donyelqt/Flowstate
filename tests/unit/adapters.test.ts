@@ -7,7 +7,7 @@ import { createGoalModule, goalModule } from '@/server/db/adapters/goals';
 import { createMilestoneModule, milestoneModule } from '@/server/db/adapters/milestones';
 import { createTaskModule, taskModule } from '@/server/db/adapters/tasks';
 import type { Database } from '@/server/db';
-import { goals, milestones, type Goal, type Milestone, type Task } from '@/server/db/schema';
+import { type Goal, type Milestone, type Task } from '@/server/db/schema';
 
 const USER_ID = 'user-1';
 const GOAL_ID = '11111111-1111-4111-8111-111111111111';
@@ -41,6 +41,7 @@ type FakeClient = {
   insert: ReturnType<typeof vi.fn>;
   update: ReturnType<typeof vi.fn>;
   delete: ReturnType<typeof vi.fn>;
+  execute: ReturnType<typeof vi.fn>;
 };
 
 type FakeDb = {
@@ -54,6 +55,7 @@ type FakeDb = {
   txInsert: ReturnType<typeof vi.fn>;
   txUpdate: ReturnType<typeof vi.fn>;
   txDelete: ReturnType<typeof vi.fn>;
+  execute: ReturnType<typeof vi.fn>;
   valuesCalls: unknown[];
   setCalls: unknown[];
   forCalls: string[];
@@ -110,13 +112,15 @@ function createFakeDb(results: unknown[]): FakeDb {
     const insert = vi.fn(() => next());
     const update = vi.fn(() => next());
     const remove = vi.fn(() => next());
+    const execute = vi.fn(async () => queue.shift());
 
     return {
-      client: { select, insert, update, delete: remove } as unknown as Database,
+      client: { select, insert, update, delete: remove, execute } as unknown as Database,
       select,
       insert,
       update,
       delete: remove,
+      execute,
     };
   };
 
@@ -145,6 +149,7 @@ function createFakeDb(results: unknown[]): FakeDb {
     txInsert: txClient.insert,
     txUpdate: txClient.update,
     txDelete: txClient.delete,
+    execute: dbClient.execute,
     valuesCalls,
     setCalls,
     forCalls: dbCalls.forCalls,
@@ -314,59 +319,71 @@ describe('milestone adapter', () => {
     expect(typeof milestoneModule.setMilestoneComplete).toBe('function');
   });
 
-  it('adds a milestone at max + 1', async () => {
-    const created = makeMilestone({ order: 2 });
-    const fake = createFakeDb([[{ id: GOAL_ID }], [{ maxOrder: 1 }], [created]]);
+  it('adds a milestone at max + 1 with an insert-select', async () => {
+    const created = {
+      id: MILESTONE_ID,
+      goal_id: GOAL_ID,
+      title: 'Third step',
+      order: 2,
+      is_complete: false,
+    };
+    const fake = createFakeDb([[{ id: GOAL_ID }], [created]]);
     const milestone = await createMilestoneModule(fake.db).addMilestone(USER_ID, GOAL_ID, {
       title: '  Third step  ',
     });
 
-    expect(milestone.order).toBe(2);
-    expect(fake.valuesCalls[0]).toEqual({
+    expect(milestone).toEqual({
+      id: MILESTONE_ID,
       goalId: GOAL_ID,
       title: 'Third step',
       order: 2,
+      isComplete: false,
     });
+    expect(fake.execute).toHaveBeenCalledTimes(1);
+    expect(fake.transaction).not.toHaveBeenCalled();
   });
 
-  it('adds a milestone at max + 1 inside a locked goal transaction', async () => {
-    const created = makeMilestone({ order: 6 });
-    const fake = createFakeDb([[{ id: GOAL_ID }], [{ maxOrder: 5 }], [created]]);
+  it('retries when a concurrent insert wins the order', async () => {
+    const created = {
+      id: MILESTONE_ID,
+      goal_id: GOAL_ID,
+      title: 'Sixth step',
+      order: 6,
+      is_complete: false,
+    };
+    const fake = createFakeDb([[{ id: GOAL_ID }], [{ id: GOAL_ID }]]);
+    let attempt = 0;
+    fake.execute.mockImplementation(async () => {
+      attempt += 1;
+      if (attempt === 1) throw { code: '23505' };
+      return [created];
+    });
 
     const milestone = await createMilestoneModule(fake.db).addMilestone(USER_ID, GOAL_ID, {
       title: 'Sixth step',
     });
 
-    expect(milestone).toEqual(created);
-    expect(fake.transaction).toHaveBeenCalledTimes(1);
-    expect(fake.tx).not.toBe(fake.db);
-    expect(fake.txSelect).toHaveBeenCalledTimes(2);
-    expect(fake.txInsert).toHaveBeenCalledTimes(1);
-    expect(fake.select).not.toHaveBeenCalled();
-    expect(fake.insert).not.toHaveBeenCalled();
-    expect(fake.txForCalls).toEqual(['update']);
-    expect(fake.dbForCalls).toEqual([]);
-    expect(fake.txFromCalls[0]).toBe(goals);
-    expect(fake.txFromCalls[1]).toBe(milestones);
-    expect(fake.dbFromCalls).toEqual([]);
-    expect(fake.valuesCalls[0]).toEqual({
+    expect(milestone).toEqual({
+      id: MILESTONE_ID,
       goalId: GOAL_ID,
       title: 'Sixth step',
       order: 6,
+      isComplete: false,
     });
+    expect(fake.execute).toHaveBeenCalledTimes(2);
+    expect(fake.transaction).not.toHaveBeenCalled();
   });
 
-  it('rolls back the goal transaction when the insert returns no row', async () => {
-    const fake = createFakeDb([[{ id: GOAL_ID }], [{ maxOrder: 5 }], []]);
-    const adapter = createMilestoneModule(fake.db);
+  it('returns DATABASE_ERROR when the insert-select returns no row', async () => {
+    const fake = createFakeDb([[{ id: GOAL_ID }], []]);
 
     await expectDomainError(
-      adapter.addMilestone(USER_ID, GOAL_ID, { title: 'Step' }),
+      createMilestoneModule(fake.db).addMilestone(USER_ID, GOAL_ID, { title: 'Step' }),
       'DATABASE_ERROR',
     );
 
-    expect(fake.didRollback()).toBe(true);
-    expect(fake.txInsert).toHaveBeenCalledTimes(1);
+    expect(fake.execute).toHaveBeenCalledTimes(1);
+    expect(fake.transaction).not.toHaveBeenCalled();
   });
 
   it('rejects invalid goals, ownership, input, and missing insert rows', async () => {
@@ -382,9 +399,7 @@ describe('milestone adapter', () => {
     );
     expect(error.fieldErrors).toEqual({ title: 'Enter a milestone title.' });
 
-    const empty = createMilestoneModule(
-      createFakeDb([[{ id: GOAL_ID }], [{ maxOrder: -1 }], []]).db,
-    );
+    const empty = createMilestoneModule(createFakeDb([[{ id: GOAL_ID }], []]).db);
     await expectDomainError(
       empty.addMilestone(USER_ID, GOAL_ID, { title: 'Step' }),
       'DATABASE_ERROR',
