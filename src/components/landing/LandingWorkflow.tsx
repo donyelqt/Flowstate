@@ -30,6 +30,7 @@ export function LandingWorkflow() {
         </header>
 
         <div className="landing-chain-board">
+          <span className="landing-chain-rail" aria-hidden="true" />
           <ol className="landing-chain">
             {pieces.map((piece) => (
               <li className="landing-chain-item" key={piece.term}>

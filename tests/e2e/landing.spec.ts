@@ -140,11 +140,184 @@ test('reduced motion keeps the full film visible without pinning', async ({ page
   await page.goto('/');
 
   await expect(page.locator('#day')).not.toHaveClass(/is-cinema/);
+  await expect(page.locator('html')).not.toHaveClass(/lenis/);
 
   const beats = page.locator('[data-film-beat]');
   await expect(beats).toHaveCount(3);
   await expect(beats.nth(2)).toBeVisible();
   expect(await beats.nth(2).evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
+});
+
+test('desktop hero enters before the user scrolls', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForTimeout(2200);
+
+  const headingClip = await page
+    .locator('.landing-copy h1')
+    .evaluate((element) => getComputedStyle(element).clipPath);
+
+  expect(headingClip).not.toContain('100%');
+
+  for (const selector of [
+    '.landing-goal',
+    '.landing-stack .landing-tab',
+    '.landing-today',
+    '.landing-next',
+  ]) {
+    const opacity = await page.locator(selector).first().evaluate(
+      (element) => Number(getComputedStyle(element).opacity),
+    );
+
+    expect(opacity).toBeGreaterThan(0.99);
+  }
+});
+
+test('workflow rail and cards animate into place on desktop', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.landing-chain-board').scrollIntoViewIfNeeded();
+  await expect
+    .poll(
+      () =>
+        page.locator('.landing-chain-rail').evaluate((element) => {
+          return new DOMMatrixReadOnly(getComputedStyle(element).transform).a;
+        }),
+      { timeout: 3000 },
+    )
+    .toBeGreaterThan(0.999);
+
+  await expect
+    .poll(
+      () =>
+        page.locator('.landing-chain-item').evaluateAll((elements) =>
+          elements.every((element) => Number(getComputedStyle(element).opacity) > 0.99),
+        ),
+      { timeout: 3000 },
+    )
+    .toBe(true);
+});
+
+test('mobile gets authored section motion without pinning', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.waitForTimeout(1600);
+
+  await expect(page.locator('html')).not.toHaveClass(/lenis/);
+
+  expect(
+    Number(
+      await page.locator('.landing-stack .landing-tab').first().evaluate(
+        (element) => getComputedStyle(element).opacity,
+      ),
+    ),
+  ).toBeGreaterThan(0.99);
+
+  await page.locator('.landing-chain-board').scrollIntoViewIfNeeded();
+  await expect
+    .poll(
+      () =>
+        page.locator('.landing-chain-rail').evaluate((element) => {
+          return new DOMMatrixReadOnly(getComputedStyle(element).transform).a;
+        }),
+      { timeout: 3000 },
+    )
+    .toBeGreaterThan(0.999);
+
+  await page.locator('.landing-manifesto').scrollIntoViewIfNeeded();
+  await expect
+    .poll(
+      () =>
+        page.locator('.landing-manifesto-figure').evaluate((element) => {
+          return !getComputedStyle(element).clipPath.includes('100%');
+        }),
+      { timeout: 3000 },
+    )
+    .toBe(true);
+});
+
+test('desktop to mobile restores the stacked film and split text', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  const filmTop = await page
+    .locator('#day')
+    .evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+
+  await page.evaluate((y) => window.scrollTo(0, y), filmTop + 1900);
+  await page.waitForTimeout(1600);
+  await expect(page.locator('[data-film-count]')).toHaveText('02 / 03');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(1800);
+
+  await expect(page.locator('#day')).not.toHaveClass(/is-cinema/);
+  await expect(page.locator('[data-film-count]')).toHaveText('01 / 03');
+  await expect(page.locator('html')).not.toHaveClass(/lenis/);
+
+  const beats = page.locator('[data-film-beat]');
+
+  for (let index = 0; index < 3; index += 1) {
+    await expect(beats.nth(index)).toBeVisible();
+    expect(
+      await beats.nth(index).evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          opacity: style.opacity,
+          position: style.position,
+          inlineOpacity: element.style.opacity,
+          inlineTransform: element.style.transform,
+        };
+      }),
+    ).toMatchObject({ opacity: '1', position: 'static', inlineOpacity: '', inlineTransform: '' });
+  }
+
+  expect(await page.locator('.landing-manifesto h2[data-motion-split]').count()).toBe(0);
+  expect(await page.locator('.landing-manifesto h2').innerText()).toContain(
+    'The path stays visible.',
+  );
+});
+
+test('mobile to desktop rebuilds the pinned cinema and split text', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.waitForTimeout(1200);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(1900);
+
+  await expect(page.locator('#day')).toHaveClass(/is-cinema/);
+  await expect(page.locator('.landing-film-stage')).toHaveCSS('position', 'sticky');
+  await expect(page.locator('[data-film-count]')).toHaveText('01 / 03');
+  await expect(page.locator('html')).toHaveClass(/lenis/);
+  expect(await page.locator('.landing-manifesto h2[data-motion-split]').count()).toBe(1);
+});
+
+test('reduced motion removes the film dead space and keeps content visible', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+
+  await expect(page.locator('#day')).not.toHaveClass(/is-cinema/);
+  await expect(page.locator('#day')).toHaveCSS('min-height', '0px');
+  await expect(page.locator('html')).not.toHaveClass(/lenis/);
+
+  const beats = page.locator('[data-film-beat]');
+
+  for (let index = 0; index < 3; index += 1) {
+    await expect(beats.nth(index)).toBeVisible();
+    expect(await beats.nth(index).evaluate((element) => getComputedStyle(element).opacity)).toBe(
+      '1',
+    );
+  }
+});
+
+test('film intro heading uses cream text on the ink field', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page.locator('.landing-film-intro h2')).toHaveCSS(
+    'color',
+    'rgb(231, 226, 214)',
+  );
 });
 
 test('closing section links to the public entry points', async ({ page }) => {
