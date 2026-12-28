@@ -103,23 +103,34 @@ export function DayStory() {
             return;
           }
 
-          gsap.to(track, {
-            x: () => -2 * window.innerWidth,
-            ease: 'none',
+          const motionEnd = 0.7;
+          const timeline = gsap.timeline({
             scrollTrigger: {
               trigger: pin,
               start: 'top top',
-              end: () => `+=${pin.offsetHeight}`,
+              end: () => {
+                const viewport = pin.querySelector<HTMLElement>('.day-viewport');
+
+                return `+=${pin.offsetHeight - (viewport?.offsetHeight ?? window.innerHeight)}`;
+              },
               scrub: 1,
               invalidateOnRefresh: true,
               onUpdate: (self) => {
-                const index = self.progress < 1 / 3 ? 0 : self.progress < 2 / 3 ? 1 : 2;
+                const motion = Math.min(self.progress / motionEnd, 1);
+                const index = motion < 1 / 3 ? 0 : motion < 2 / 3 ? 1 : 2;
 
                 count.textContent = `${String(index + 1).padStart(2, '0')} / 03`;
-                gsap.set(fill, { scaleX: self.progress });
+                gsap.set(fill, { scaleX: motion });
               },
             },
           });
+
+          timeline.to(track, {
+            x: () => -2 * window.innerWidth,
+            ease: 'none',
+            duration: motionEnd,
+          });
+          timeline.set(track, { x: () => -2 * window.innerWidth }, 1);
 
           const refresh = () => {
             if (!cancelled && id === generation) {
@@ -204,6 +215,7 @@ export function DayStory() {
                     width={1440}
                     height={900}
                     sizes="(min-width: 1024px) 48vw, 92vw"
+                    loading="eager"
                   />
                 </figure>
               </article>
