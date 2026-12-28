@@ -2,22 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type FormEvent,
-} from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 
 import { EmptyState } from '@/components/EmptyState';
 import type { FieldErrors } from '@/lib/goalUtils';
-import {
-  validateTaskForm,
-  type TaskField,
-  type TaskFormValues,
-} from '@/lib/taskUtils';
+import { validateTaskForm, type TaskField, type TaskFormValues } from '@/lib/taskUtils';
 import type { Milestone, TaskPriority } from '@/server/db/schema';
+import { listGoalsAction } from '@/server/actions/goals';
 import { listMilestonesAction } from '@/server/actions/milestones';
 import { createTaskAction } from '@/server/actions/tasks';
 
@@ -92,6 +83,15 @@ export function TaskForm({ goals, initialGoalId }: TaskFormProps) {
     dueDate: '',
   });
   const [milestones, setMilestones] = useState<Milestone[]>([]);
+  const [milestoneTotal, setMilestoneTotal] = useState<number | null>(null);
+  const [milestoneLimit, setMilestoneLimit] = useState(100);
+  const [milestoneOffset, setMilestoneOffset] = useState(0);
+  const [loadingMoreMilestones, setLoadingMoreMilestones] = useState(false);
+  const [goalOptions, setGoalOptions] = useState<TaskGoalOption[]>(goals);
+  const [goalsTotal, setGoalsTotal] = useState<number | null>(null);
+  const [goalsOffset, setGoalsOffset] = useState(0);
+  const [loadingMoreGoals, setLoadingMoreGoals] = useState(false);
+  const [goalsError, setGoalsError] = useState<string | null>(null);
   const [milestoneError, setMilestoneError] = useState<string | null>(null);
   const [loadingMilestones, setLoadingMilestones] = useState(false);
   const [errors, setErrors] = useState<FieldErrors<TaskField>>({});
@@ -103,6 +103,9 @@ export function TaskForm({ goals, initialGoalId }: TaskFormProps) {
 
     if (!goalId) {
       setMilestones([]);
+      setMilestoneTotal(null);
+      setMilestoneLimit(100);
+      setMilestoneOffset(0);
       setMilestoneError(null);
       return;
     }
@@ -110,6 +113,9 @@ export function TaskForm({ goals, initialGoalId }: TaskFormProps) {
     let active = true;
 
     setLoadingMilestones(true);
+    setMilestoneTotal(null);
+    setMilestoneLimit(100);
+    setMilestoneOffset(0);
     setMilestoneError(null);
 
     listMilestonesAction(goalId, { limit: 100 })
@@ -123,6 +129,9 @@ export function TaskForm({ goals, initialGoalId }: TaskFormProps) {
           setMilestoneError(result.error.message);
         } else {
           setMilestones(result.data.items);
+          setMilestoneTotal(result.data.total);
+          setMilestoneLimit(result.data.limit);
+          setMilestoneOffset(result.data.offset);
         }
 
         setLoadingMilestones(false);
@@ -170,6 +179,76 @@ export function TaskForm({ goals, initialGoalId }: TaskFormProps) {
     setValues((current) => ({ ...current, goalId: value, milestoneId: '' }));
     clearFieldError('goalId');
     clearFieldError('milestoneId');
+  };
+
+  const loadMoreGoals = async () => {
+    if (loadingMoreGoals) {
+      return;
+    }
+
+    setLoadingMoreGoals(true);
+    setGoalsError(null);
+
+    try {
+      const result = await listGoalsAction({
+        limit: 100,
+        offset: goalsOffset + goalOptions.length,
+      });
+
+      if (!result.ok) {
+        setGoalsError(result.error.message);
+        return;
+      }
+
+      const page = result.data;
+      const seen = new Set(goalOptions.map((goal) => goal.id));
+
+      setGoalOptions((current) => [...current, ...page.items.filter((goal) => !seen.has(goal.id))]);
+      setGoalsTotal(page.total);
+      setGoalsOffset(page.offset + page.items.length);
+    } catch {
+      setGoalsError('Could not load more goals. Try again.');
+    } finally {
+      setLoadingMoreGoals(false);
+    }
+  };
+
+  const loadMoreMilestones = async () => {
+    const goalId = values.goalId;
+
+    if (!goalId || loadingMoreMilestones) {
+      return;
+    }
+
+    setLoadingMoreMilestones(true);
+    setMilestoneError(null);
+
+    try {
+      const result = await listMilestonesAction(goalId, {
+        limit: milestoneLimit,
+        offset: milestoneOffset + milestones.length,
+      });
+
+      if (!result.ok) {
+        setMilestoneError(result.error.message);
+        return;
+      }
+
+      const page = result.data;
+      const seen = new Set(milestones.map((milestone) => milestone.id));
+
+      setMilestones((current) => [
+        ...current,
+        ...page.items.filter((milestone) => !seen.has(milestone.id)),
+      ]);
+      setMilestoneTotal(page.total);
+      setMilestoneLimit(page.limit);
+      setMilestoneOffset(page.offset + page.items.length);
+    } catch {
+      setMilestoneError('Could not load more milestones. Try again.');
+    } finally {
+      setLoadingMoreMilestones(false);
+    }
   };
 
   const handlePriorityChange = (event: ChangeEvent<HTMLSelectElement>) => {
@@ -237,6 +316,11 @@ export function TaskForm({ goals, initialGoalId }: TaskFormProps) {
     );
   }
 
+  const canLoadMoreGoals =
+    goalsTotal === null ? goalOptions.length === 100 : goalOptions.length < goalsTotal;
+  const canLoadMoreMilestones =
+    milestoneTotal === null ? milestones.length === 100 : milestones.length < milestoneTotal;
+
   return (
     <form
       ref={formRef}
@@ -287,7 +371,7 @@ export function TaskForm({ goals, initialGoalId }: TaskFormProps) {
             onChange={handleGoalChange}
           >
             <option value="">Choose a goal</option>
-            {goals.map((goal) => (
+            {goalOptions.map((goal) => (
               <option key={goal.id} value={goal.id}>
                 {goal.title}
               </option>
@@ -296,6 +380,26 @@ export function TaskForm({ goals, initialGoalId }: TaskFormProps) {
           {errors.goalId ? (
             <p className="field-error" id="task-goal-error">
               {errors.goalId}
+            </p>
+          ) : null}
+          {canLoadMoreGoals ? (
+            <button
+              type="button"
+              className="btn-quiet"
+              onClick={loadMoreGoals}
+              disabled={loadingMoreGoals}
+            >
+              {loadingMoreGoals ? 'Loading goals...' : 'Load more goals'}
+            </button>
+          ) : null}
+          {goalsError ? (
+            <p className="field-error" role="alert">
+              {goalsError}
+            </p>
+          ) : null}
+          {goalsTotal !== null ? (
+            <p className="field-hint">
+              Showing 1-{goalOptions.length} of {goalsTotal} goals.
             </p>
           ) : null}
         </div>
@@ -333,6 +437,21 @@ export function TaskForm({ goals, initialGoalId }: TaskFormProps) {
           ) : milestoneError ? (
             <p className="field-error" id="task-milestone-hint" role="alert">
               {milestoneError}
+            </p>
+          ) : null}
+          {canLoadMoreMilestones ? (
+            <button
+              type="button"
+              className="btn-quiet"
+              onClick={loadMoreMilestones}
+              disabled={loadingMoreMilestones}
+            >
+              {loadingMoreMilestones ? 'Loading milestones...' : 'Load more milestones'}
+            </button>
+          ) : null}
+          {milestoneTotal !== null ? (
+            <p className="field-hint">
+              Showing 1-{milestones.length} of {milestoneTotal} milestones.
             </p>
           ) : null}
         </div>
