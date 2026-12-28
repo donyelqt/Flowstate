@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { EmptyState } from '@/components/EmptyState';
 import { TaskList } from '@/components/TaskList';
 import { toActionError, type Page } from '@/lib/domain';
-import { parsePagination } from '@/lib/pagination';
+import { hasNextPage, hasPreviousPage, parsePagination } from '@/lib/pagination';
 import { taskModule } from '@/server/db/adapters/tasks';
 import type { Task } from '@/server/db/schema';
 import { requirePageUserId } from '@/server/session';
@@ -18,6 +18,7 @@ type TasksPageProps = {
   searchParams: Promise<{
     goalId?: string | string[];
     isComplete?: string | string[];
+    page?: string | string[];
   }>;
 };
 
@@ -37,12 +38,37 @@ function parseCompleteFilter(value: string | undefined): boolean | undefined {
   return undefined;
 }
 
+function tasksHref(options: { page: number; goalId?: string; isComplete?: boolean }): string {
+  const params = new URLSearchParams();
+
+  if (options.goalId) {
+    params.set('goalId', options.goalId);
+  }
+
+  if (options.isComplete !== undefined) {
+    params.set('isComplete', String(options.isComplete));
+  }
+
+  if (options.page > 1) {
+    params.set('page', String(options.page));
+  }
+
+  const query = params.toString();
+  return query ? `/tasks?${query}` : '/tasks';
+}
+
 export default async function TasksPage({ searchParams }: TasksPageProps) {
   const userId = await requirePageUserId();
   const params = await searchParams;
   const goalId = singleValue(params.goalId);
   const isComplete = parseCompleteFilter(singleValue(params.isComplete));
-  const pagination = parsePagination({ limit: 50, offset: 0 });
+  const requestedPage = Number(singleValue(params.page));
+  const currentPage =
+    Number.isFinite(requestedPage) && requestedPage >= 1 ? Math.floor(requestedPage) : 1;
+  const pagination = parsePagination({
+    limit: 50,
+    offset: (currentPage - 1) * 50,
+  });
 
   let page: Page<Task>;
   try {
@@ -79,6 +105,11 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
       : `${page.total} ${isComplete ? 'completed' : 'open'} ${
           page.total === 1 ? 'task' : 'tasks'
         }.`;
+
+  const firstItem = page.offset + 1;
+  const lastItem = page.offset + page.items.length;
+  const showPagination = hasNextPage(page) || hasPreviousPage(page);
+  const currentPageNumber = Math.floor(page.offset / page.limit) + 1;
 
   return (
     <div className="page">
@@ -119,17 +150,60 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
       </nav>
 
       {page.items.length === 0 ? (
-        <EmptyState
-          title="No tasks in this view."
-          description="Create a task under a goal, set a priority and due date, then check it off here."
-          actionHref="/tasks/new"
-          actionLabel="Create a task"
-        />
+        page.total === 0 ? (
+          <EmptyState
+            title="No tasks in this view."
+            description="Create a task under a goal, set a priority and due date, then check it off here."
+            actionHref="/tasks/new"
+            actionLabel="Create a task"
+          />
+        ) : (
+          <section className="panel" aria-label="Task list">
+            <p>This page is empty.</p>
+            <Link className="btn-quiet" href={tasksHref({ page: 1, goalId, isComplete })}>
+              Back to the first page
+            </Link>
+          </section>
+        )
       ) : (
         <section className="panel" aria-label="Task list">
           <TaskList initialTasks={page.items} />
         </section>
       )}
+
+      {showPagination ? (
+        <nav className="pagination" aria-label="Tasks pages">
+          {hasPreviousPage(page) ? (
+            <Link
+              className="btn-quiet"
+              href={tasksHref({
+                page: currentPageNumber - 1,
+                goalId,
+                isComplete,
+              })}
+            >
+              Previous
+            </Link>
+          ) : null}
+          <span className="pagination-status">
+            {page.items.length === 0
+              ? `Page ${currentPageNumber} is empty.`
+              : `Showing ${firstItem}-${lastItem} of ${page.total}`}
+          </span>
+          {hasNextPage(page) ? (
+            <Link
+              className="btn-quiet"
+              href={tasksHref({
+                page: currentPageNumber + 1,
+                goalId,
+                isComplete,
+              })}
+            >
+              Next
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
     </div>
   );
 }
