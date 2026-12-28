@@ -1,12 +1,14 @@
 import { DemoButton } from '@/components/auth/DemoButton';
 import Nav from '@/components/Nav';
-import { LandingCinema } from '@/components/landing/LandingCinema';
+import { DayStory } from '@/components/landing/DayStory';
 import { LandingClose } from '@/components/landing/LandingClose';
 import { LandingFooter } from '@/components/landing/LandingFooter';
 import { LandingHero } from '@/components/landing/LandingHero';
 import { LandingManifesto } from '@/components/landing/LandingManifesto';
 import { LandingMotion } from '@/components/landing/LandingMotion';
 import { LandingWorkflow } from '@/components/landing/LandingWorkflow';
+
+import './day-story.css';
 
 export default function HomePage() {
   return (
@@ -17,7 +19,7 @@ export default function HomePage() {
           <DemoButton />
         </LandingHero>
         <LandingWorkflow />
-        <LandingCinema />
+        <DayStory />
         <LandingManifesto />
         <LandingClose />
         <LandingMotion />
