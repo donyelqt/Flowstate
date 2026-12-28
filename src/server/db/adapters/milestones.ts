@@ -36,18 +36,44 @@ function ownedGoalSubquery(db: Database, userId: string) {
     .where(and(eq(goals.id, milestones.goalId), eq(goals.userId, userId)));
 }
 
-const MAX_ORDER_ATTEMPTS = 3;
+async function addMilestoneLocked(
+  db: Database,
+  userId: string,
+  goalId: string,
+  title: string,
+): Promise<Milestone> {
+  return db.transaction(async (tx) => {
+    const [lockedGoal] = await tx
+      .select({ id: goals.id })
+      .from(goals)
+      .where(and(eq(goals.id, goalId), eq(goals.userId, userId)))
+      .for('update')
+      .limit(1);
 
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' && error !== null && (error as { code?: string }).code === '23505'
-  );
+    if (!lockedGoal) {
+      throw new DomainError('NOT_FOUND', 'Goal not found.');
+    }
+
+    const [maxRow] = await tx
+      .select({ maxOrder: max(milestones.order) })
+      .from(milestones)
+      .where(eq(milestones.goalId, goalId));
+
+    const order = Number(maxRow?.maxOrder ?? -1) + 1;
+
+    const [created] = await tx.insert(milestones).values({ goalId, title, order }).returning();
+
+    if (!created) {
+      throw new DomainError('DATABASE_ERROR', 'Could not add milestone.');
+    }
+
+    return created;
+  });
 }
 
 export function createMilestoneModule(db: Database): MilestoneModule {
   return {
     async addMilestone(userId, goalId, input): Promise<Milestone> {
-      await assertOwnedGoal(db, userId, goalId);
       const validation = validateMilestoneInput(input);
 
       if (!validation.success) {
@@ -58,42 +84,11 @@ export function createMilestoneModule(db: Database): MilestoneModule {
         );
       }
 
-      for (let attempt = 0; attempt < MAX_ORDER_ATTEMPTS; attempt += 1) {
-        let order: number;
-
-        if (attempt === 0) {
-          const rows = await db
-            .select({ value: count() })
-            .from(milestones)
-            .where(eq(milestones.goalId, goalId));
-          order = Number(rows[0]?.value ?? 0);
-        } else {
-          const rows = await db
-            .select({ maxOrder: max(milestones.order) })
-            .from(milestones)
-            .where(eq(milestones.goalId, goalId));
-          order = Number(rows[0]?.maxOrder ?? -1) + 1;
-        }
-
-        try {
-          const [created] = await db
-            .insert(milestones)
-            .values({ goalId, title: validation.data.title, order })
-            .returning();
-
-          if (!created) {
-            throw new DomainError('DATABASE_ERROR', 'Could not add milestone.');
-          }
-
-          return created;
-        } catch (error) {
-          if (!isUniqueViolation(error) || attempt === MAX_ORDER_ATTEMPTS - 1) {
-            throw error;
-          }
-        }
+      if (!isUuid(goalId)) {
+        throw new DomainError('NOT_FOUND', 'Goal not found.');
       }
 
-      throw new DomainError('DATABASE_ERROR', 'Could not add milestone.');
+      return addMilestoneLocked(db, userId, goalId, validation.data.title);
     },
 
     async listMilestones(userId, goalId, query): Promise<Page<Milestone>> {

@@ -22,6 +22,7 @@ type Chain = PromiseLike<unknown> & {
   where: (...args: unknown[]) => Chain;
   orderBy: (...args: unknown[]) => Chain;
   groupBy: (...args: unknown[]) => Chain;
+  for: (mode: string) => Chain;
   limit: (...args: unknown[]) => Chain;
   offset: (...args: unknown[]) => Chain;
   values: (...args: unknown[]) => Chain;
@@ -37,12 +38,15 @@ type FakeDb = {
   delete: ReturnType<typeof vi.fn>;
   valuesCalls: unknown[];
   setCalls: unknown[];
+  forCalls: string[];
+  transaction: ReturnType<typeof vi.fn>;
 };
 
 function createFakeDb(results: unknown[]): FakeDb {
   const queue = [...results];
   const valuesCalls: unknown[] = [];
   const setCalls: unknown[] = [];
+  const forCalls: string[] = [];
 
   const chain = (result: unknown): Chain => {
     const promise = Promise.resolve(result);
@@ -52,6 +56,10 @@ function createFakeDb(results: unknown[]): FakeDb {
       where: () => node,
       orderBy: () => node,
       groupBy: () => node,
+      for: (mode: string) => {
+        forCalls.push(mode);
+        return node;
+      },
       limit: () => node,
       offset: () => node,
       values: (values: unknown) => {
@@ -62,7 +70,7 @@ function createFakeDb(results: unknown[]): FakeDb {
         setCalls.push(values);
         return node;
       },
-      returning: () => (result instanceof Error ? Promise.reject(result) : Promise.resolve(result)),
+      returning: () => Promise.resolve(result),
       then: (onFulfilled, onRejected) => promise.then(onFulfilled, onRejected),
     };
 
@@ -74,13 +82,18 @@ function createFakeDb(results: unknown[]): FakeDb {
   const insert = vi.fn(() => next());
   const update = vi.fn(() => next());
   const remove = vi.fn(() => next());
+  const transaction = vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
+    callback({ select, insert, update, delete: remove }),
+  );
 
   return {
-    db: { select, insert, update, delete: remove } as unknown as Database,
+    db: { select, insert, update, delete: remove, transaction } as unknown as Database,
     select,
     insert,
     update,
     delete: remove,
+    transaction,
+    forCalls,
     valuesCalls,
     setCalls,
   };
@@ -245,7 +258,7 @@ describe('milestone adapter', () => {
 
   it('adds a milestone with the next order value', async () => {
     const created = makeMilestone({ order: 2 });
-    const fake = createFakeDb([[{ id: GOAL_ID }], [{ value: 2 }], [created]]);
+    const fake = createFakeDb([[{ id: GOAL_ID }], [{ maxOrder: 1 }], [created]]);
     const milestone = await createMilestoneModule(fake.db).addMilestone(USER_ID, GOAL_ID, {
       title: '  Third step  ',
     });
@@ -258,45 +271,40 @@ describe('milestone adapter', () => {
     });
   });
 
-  it('retries a milestone order after a unique violation using the maximum order', async () => {
-    const created = makeMilestone({ order: 3 });
-    const conflict = Object.assign(new Error('duplicate key value violates unique constraint'), {
-      code: '23505',
-    });
-    const fake = createFakeDb([
-      [{ id: GOAL_ID }],
-      [{ value: 2 }],
-      conflict,
-      [{ maxOrder: 2 }],
-      [created],
-    ]);
+  it('adds a milestone at max + 1 inside a locked goal transaction', async () => {
+    const created = makeMilestone({ order: 6 });
+    const fake = createFakeDb([[{ id: GOAL_ID }], [{ maxOrder: 5 }], [created]]);
 
     const milestone = await createMilestoneModule(fake.db).addMilestone(USER_ID, GOAL_ID, {
-      title: 'Fourth step',
+      title: 'Sixth step',
     });
 
     expect(milestone).toEqual(created);
-    expect(fake.valuesCalls[1]).toEqual({
+    expect(fake.transaction).toHaveBeenCalledTimes(1);
+    expect(fake.forCalls).toContain('update');
+    expect(fake.valuesCalls[0]).toEqual({
       goalId: GOAL_ID,
-      title: 'Fourth step',
-      order: 3,
+      title: 'Sixth step',
+      order: 6,
     });
   });
 
   it('rejects invalid goals, ownership, input, and missing insert rows', async () => {
-    const adapter = createMilestoneModule(createFakeDb([[], [{ id: GOAL_ID }], []]).db);
+    const adapter = createMilestoneModule(createFakeDb([[]]).db);
 
     await expectDomainError(adapter.addMilestone(USER_ID, 'bad', { title: 'Step' }), 'NOT_FOUND');
     await expectDomainError(adapter.addMilestone(USER_ID, GOAL_ID, { title: 'Step' }), 'NOT_FOUND');
 
-    const invalid = createMilestoneModule(createFakeDb([[{ id: GOAL_ID }]]).db);
+    const invalid = createMilestoneModule(createFakeDb([]).db);
     const error = await expectDomainError(
       invalid.addMilestone(USER_ID, GOAL_ID, { title: ' ' }),
       'VALIDATION_ERROR',
     );
     expect(error.fieldErrors).toEqual({ title: 'Enter a milestone title.' });
 
-    const empty = createMilestoneModule(createFakeDb([[{ id: GOAL_ID }], [{ value: 0 }], []]).db);
+    const empty = createMilestoneModule(
+      createFakeDb([[{ id: GOAL_ID }], [{ maxOrder: -1 }], []]).db,
+    );
     await expectDomainError(
       empty.addMilestone(USER_ID, GOAL_ID, { title: 'Step' }),
       'DATABASE_ERROR',
