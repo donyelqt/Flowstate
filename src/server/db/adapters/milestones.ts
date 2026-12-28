@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, max } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
 
 import { DomainError, isUuid, type MilestoneModule, type Page } from '@/lib/domain';
 import { validateMilestoneInput } from '@/lib/goalUtils';
@@ -36,39 +36,117 @@ function ownedGoalSubquery(db: Database, userId: string) {
     .where(and(eq(goals.id, milestones.goalId), eq(goals.userId, userId)));
 }
 
-async function addMilestoneLocked(
+type MilestoneRow = {
+  id: string;
+  goal_id: string;
+  title: string;
+  order: number;
+  is_complete: boolean;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function firstRow(result: unknown): unknown {
+  if (Array.isArray(result)) return result[0];
+  if (isRecord(result) && Array.isArray(result.rows)) return result.rows[0];
+  return undefined;
+}
+
+function isMilestoneRow(value: unknown): value is MilestoneRow {
+  if (!isRecord(value)) return false;
+
+  return (
+    typeof value.id === 'string' &&
+    typeof value.goal_id === 'string' &&
+    typeof value.title === 'string' &&
+    typeof value.order === 'number' &&
+    typeof value.is_complete === 'boolean'
+  );
+}
+
+function mapMilestone(row: MilestoneRow): Milestone {
+  return {
+    id: row.id,
+    goalId: row.goal_id,
+    title: row.title,
+    order: row.order,
+    isComplete: row.is_complete,
+  };
+}
+
+function errorCode(value: unknown): string | undefined {
+  if (!isRecord(value)) return undefined;
+
+  const code = value.code;
+  if (typeof code === 'string') return code;
+
+  const cause = value.cause;
+  if (isRecord(cause) && typeof cause.code === 'string') return cause.code;
+
+  return undefined;
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return errorCode(error) === '23505';
+}
+
+function isForeignKeyViolation(error: unknown): boolean {
+  return errorCode(error) === '23503';
+}
+
+async function addMilestoneOrdered(
   db: Database,
   userId: string,
   goalId: string,
   title: string,
 ): Promise<Milestone> {
-  return db.transaction(async (tx) => {
-    const [lockedGoal] = await tx
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const [goal] = await db
       .select({ id: goals.id })
       .from(goals)
       .where(and(eq(goals.id, goalId), eq(goals.userId, userId)))
-      .for('update')
       .limit(1);
 
-    if (!lockedGoal) {
+    if (!goal) {
       throw new DomainError('NOT_FOUND', 'Goal not found.');
     }
 
-    const [maxRow] = await tx
-      .select({ maxOrder: max(milestones.order) })
-      .from(milestones)
-      .where(eq(milestones.goalId, goalId));
+    try {
+      const rows = await db.execute<MilestoneRow>(sql`
+        INSERT INTO milestones (goal_id, title, "order")
+        SELECT ${goalId}, ${title}, COALESCE(MAX(m."order"), -1) + 1
+        FROM milestones m
+        WHERE m.goal_id = ${goalId}
+        RETURNING milestones.*
+      `);
 
-    const order = Number(maxRow?.maxOrder ?? -1) + 1;
+      const row = firstRow(rows);
+      if (!isMilestoneRow(row)) {
+        throw new DomainError('NOT_FOUND', 'Goal not found.');
+      }
 
-    const [created] = await tx.insert(milestones).values({ goalId, title, order }).returning();
+      return mapMilestone(row);
+    } catch (error) {
+      if (isForeignKeyViolation(error)) {
+        throw new DomainError('NOT_FOUND', 'Goal not found.');
+      }
 
-    if (!created) {
-      throw new DomainError('DATABASE_ERROR', 'Could not add milestone.');
+      if (isUniqueViolation(error)) {
+        if (attempt < 19) {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          continue;
+        }
+
+        throw new DomainError('CONFLICT', 'Could not add milestone.');
+      }
+
+      throw error;
     }
+  }
 
-    return created;
-  });
+  throw new DomainError('CONFLICT', 'Could not add milestone.');
 }
 
 export function createMilestoneModule(db: Database): MilestoneModule {
@@ -88,7 +166,7 @@ export function createMilestoneModule(db: Database): MilestoneModule {
         throw new DomainError('NOT_FOUND', 'Goal not found.');
       }
 
-      return addMilestoneLocked(db, userId, goalId, validation.data.title);
+      return addMilestoneOrdered(db, userId, goalId, validation.data.title);
     },
 
     async listMilestones(userId, goalId, query): Promise<Page<Milestone>> {
