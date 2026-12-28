@@ -1,4 +1,4 @@
-import { and, asc, count, eq } from 'drizzle-orm';
+import { and, asc, count, eq, inArray } from 'drizzle-orm';
 
 import { DomainError, isUuid, type MilestoneModule, type Page } from '@/lib/domain';
 import { validateMilestoneInput } from '@/lib/goalUtils';
@@ -27,6 +27,13 @@ async function assertOwnedGoal(db: Database, userId: string, goalId: string): Pr
   if (!goal) {
     throw new DomainError('NOT_FOUND', 'Goal not found.');
   }
+}
+
+function ownedGoalSubquery(db: Database, userId: string) {
+  return db
+    .select({ id: goals.id })
+    .from(goals)
+    .where(and(eq(goals.id, milestones.goalId), eq(goals.userId, userId)));
 }
 
 export function createMilestoneModule(db: Database): MilestoneModule {
@@ -98,7 +105,12 @@ export function createMilestoneModule(db: Database): MilestoneModule {
       const [updated] = await db
         .update(milestones)
         .set({ isComplete })
-        .where(eq(milestones.id, milestoneId))
+        .where(
+          and(
+            eq(milestones.id, milestoneId),
+            inArray(milestones.goalId, ownedGoalSubquery(db, userId)),
+          ),
+        )
         .returning();
 
       if (!updated) {
