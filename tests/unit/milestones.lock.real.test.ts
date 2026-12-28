@@ -4,9 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { DomainError } from '@/lib/domain';
 import { createDb, type Database } from '@/server/db';
 import { createGoalModule } from '@/server/db/adapters/goals';
 import { createMilestoneModule } from '@/server/db/adapters/milestones';
@@ -22,6 +23,9 @@ const MULTI_PER_GOAL = 10;
 const USER_ID = 'milestone-stress-user';
 const USER_EMAIL = 'milestone-stress@flowstate.test';
 const USER_NAME = 'Milestone Stress User';
+const OTHER_USER_ID = 'milestone-stress-other-user';
+const OTHER_USER_EMAIL = 'milestone-stress-other@flowstate.test';
+const OTHER_USER_NAME = 'Milestone Stress Other User';
 
 function readEnvFile(name: string): string | undefined {
   const file = path.resolve(process.cwd(), '.env.local');
@@ -162,12 +166,11 @@ describe.skipIf(!RUN_REAL_DB)('milestone order lock against a real local databas
     goals = createGoalModule(db);
     milestones = createMilestoneModule(db);
 
-    await db.delete(users).where(eq(users.id, USER_ID));
-    await db.insert(users).values({
-      id: USER_ID,
-      email: USER_EMAIL,
-      name: USER_NAME,
-    });
+    await db.delete(users).where(inArray(users.id, [USER_ID, OTHER_USER_ID]));
+    await db.insert(users).values([
+      { id: USER_ID, email: USER_EMAIL, name: USER_NAME },
+      { id: OTHER_USER_ID, email: OTHER_USER_EMAIL, name: OTHER_USER_NAME },
+    ]);
 
     console.log(
       `STRESS database=${describeDatabase(connectionString)} repeats=${REPEATS} single=${SINGLE_CONCURRENCY} mixed=${MIXED_LEFT}+${MIXED_RIGHT} multi=${MULTI_GOALS}x${MULTI_PER_GOAL}`,
@@ -176,7 +179,7 @@ describe.skipIf(!RUN_REAL_DB)('milestone order lock against a real local databas
 
   afterAll(async () => {
     if (db) {
-      await db.delete(users).where(eq(users.id, USER_ID));
+      await db.delete(users).where(inArray(users.id, [USER_ID, OTHER_USER_ID]));
     }
   });
 
@@ -339,6 +342,24 @@ describe.skipIf(!RUN_REAL_DB)('milestone order lock against a real local databas
 
       expect(error).toBeInstanceOf(Error);
       expect((error as { cause?: { code?: string } }).cause?.code).toBe('23505');
+    } finally {
+      await goals.deleteGoal(USER_ID, goal.id);
+    }
+  });
+
+  it('rejects a non-owner adding a milestone', async () => {
+    const goal = await goals.createGoal(USER_ID, { title: 'stress-auth' });
+
+    try {
+      const error = await milestones
+        .addMilestone(OTHER_USER_ID, goal.id, { title: 'intruder' })
+        .catch((value: unknown) => value);
+
+      expect(error).toBeInstanceOf(DomainError);
+      expect((error as DomainError).code).toBe('NOT_FOUND');
+
+      const rows = await db.select().from(milestoneRows).where(eq(milestoneRows.goalId, goal.id));
+      expect(rows).toHaveLength(0);
     } finally {
       await goals.deleteGoal(USER_ID, goal.id);
     }
