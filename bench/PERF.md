@@ -91,6 +91,17 @@ The batched version cuts interleaved p95 median by 51% and median latency by 47%
 
 Rejected: advisory/row locks, pool sizes 2/4/6 (slower in probes), and 0ms/2ms batch windows (no consistent win over 5ms; 0 and 5 tied in 4 interleaved rounds). The single-statement CTE maps unowned goals to NOT_FOUND via 0 rows, foreign-key errors to NOT_FOUND, and missing inserted rows or count mismatch to DATABASE_ERROR. Unique conflicts retry. Real-DB checks cover 50 concurrent adds plus a temporary two-client 120-add race with contiguous orders 0..119 and owner/intruder isolation. Decision trail: `$env:TEMP\opencode\decisions-milestone-hillclimb.tsv`.
 
+## Head-to-head on current main: Tasks vs Milestones
+
+Same production build (`b986a4b`, code equals `9844935`), same server, local Postgres, 300 VUs in 100-VU waves 10s apart, one goal, 5 alternating runs per script. All runs had 300/0 checks, 0 HTTP failures, exit 0, and no leaked `bench-user` goals.
+
+| Script                 | Requests | p95 median (range)         | Latency median | Server CPU per run | Verdict              |
+| ---------------------- | -------- | -------------------------- | -------------- | ------------------ | -------------------- |
+| Tasks (waves 300)      | 307      | 387.30ms (337.78-637.92ms) | 317.92ms       | 1.42-2.30s         | current head-to-head |
+| Milestones (waves 300) | 303      | 242.80ms (188.11-294.99ms) | 174.50ms       | 0.98-1.47s         | current head-to-head |
+
+Milestones are now 37% lower on p95 and 45% lower on median latency than Tasks on this build. Against the old `55cc5c0` table above (different session), Tasks moved from 326.86ms to 387.30ms p95 and Milestones moved from 902.07ms to 242.80ms p95. Use the interleaved baseline-vs-batch ledger above for the strict milestone A/B; the old-vs-current task rows are context, not a controlled pair.
+
 ## Reproduce
 
 Build and start production:
