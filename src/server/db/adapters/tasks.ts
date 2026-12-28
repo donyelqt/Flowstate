@@ -1,12 +1,6 @@
-import { and, asc, count, desc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray } from 'drizzle-orm';
 
-import {
-  DomainError,
-  isUuid,
-  type Page,
-  type TaskModule,
-  type TaskQuery,
-} from '@/lib/domain';
+import { DomainError, isUuid, type Page, type TaskModule, type TaskQuery } from '@/lib/domain';
 import { parsePagination } from '@/lib/pagination';
 import { validateTaskInput, validateTaskUpdate } from '@/lib/taskUtils';
 
@@ -75,6 +69,13 @@ async function findOwnedTask(db: Database, userId: string, taskId: string): Prom
   }
 
   return row.tasks;
+}
+
+function ownedTaskGoalSubquery(db: Database, userId: string) {
+  return db
+    .select({ id: goals.id })
+    .from(goals)
+    .where(and(eq(goals.id, tasks.goalId), eq(goals.userId, userId)));
 }
 
 function validateTaskQuery(query?: TaskQuery): void {
@@ -209,7 +210,7 @@ export function createTaskModule(db: Database): TaskModule {
       const [updated] = await db
         .update(tasks)
         .set(data)
-        .where(eq(tasks.id, taskId))
+        .where(and(eq(tasks.id, taskId), inArray(tasks.goalId, ownedTaskGoalSubquery(db, userId))))
         .returning();
 
       if (!updated) {
@@ -228,7 +229,7 @@ export function createTaskModule(db: Database): TaskModule {
       const [updated] = await db
         .update(tasks)
         .set({ isComplete: nextValue })
-        .where(eq(tasks.id, taskId))
+        .where(and(eq(tasks.id, taskId), inArray(tasks.goalId, ownedTaskGoalSubquery(db, userId))))
         .returning();
 
       if (!updated) {
@@ -247,8 +248,7 @@ function getDefaultTaskModule() {
 export const taskModule: TaskModule = {
   createTask: (userId, input) => getDefaultTaskModule().createTask(userId, input),
   listTasks: (userId, query) => getDefaultTaskModule().listTasks(userId, query),
-  updateTask: (userId, taskId, input) =>
-    getDefaultTaskModule().updateTask(userId, taskId, input),
+  updateTask: (userId, taskId, input) => getDefaultTaskModule().updateTask(userId, taskId, input),
   toggleTaskComplete: (userId, taskId, isComplete) =>
     getDefaultTaskModule().toggleTaskComplete(userId, taskId, isComplete),
 };
