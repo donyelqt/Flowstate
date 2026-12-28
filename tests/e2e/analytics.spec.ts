@@ -50,6 +50,53 @@ async function expectStat(page: Page, label: string, value: string) {
   ).toBeVisible();
 }
 
+async function sumTrendTable(page: Page, caption: string) {
+  return page
+    .getByRole('table', { name: caption })
+    .locator('tbody tr')
+    .evaluateAll((rows) => {
+      const totals = rows.reduce(
+        (acc, row) => {
+          const cells = row.querySelectorAll('td');
+          acc.created += Number(cells[0]?.textContent ?? 0);
+          acc.completed += Number(cells[1]?.textContent ?? 0);
+          return acc;
+        },
+        { created: 0, completed: 0 },
+      );
+
+      return totals;
+    });
+}
+
+test('sums the trend tables to the task totals', async ({ page }) => {
+  await signUp(page, 'Ada Lovelace');
+  const goalId = await createGoal(page, `Trends ${randomUUID()}`);
+
+  await createTask(page, goalId, 'First task', 'high', new Date().toISOString().slice(0, 10));
+  await createTask(page, goalId, 'Second task', 'medium', new Date().toISOString().slice(0, 10));
+  await createTask(page, goalId, 'Third task', 'low', new Date().toISOString().slice(0, 10));
+
+  const firstRow = page.locator('.task-row').filter({ hasText: 'First task' });
+  const secondRow = page.locator('.task-row').filter({ hasText: 'Second task' });
+
+  await firstRow.getByRole('checkbox').click();
+  await expect(firstRow).toContainText('Complete');
+  await secondRow.getByRole('checkbox').click();
+  await expect(secondRow).toContainText('Complete');
+
+  await page.goto('/analytics');
+
+  await expect(await sumTrendTable(page, 'Last 7 days')).toEqual({
+    created: 3,
+    completed: 2,
+  });
+  await expect(await sumTrendTable(page, 'Last 30 days')).toEqual({
+    created: 3,
+    completed: 2,
+  });
+});
+
 test('shows dashboard counts and both trend windows', async ({ page }) => {
   await signUp(page, 'Margaret Hamilton');
   const goalId = await createGoal(page, `Land ${randomUUID()}`);
