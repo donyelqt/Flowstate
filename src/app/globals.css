@@ -57,6 +57,7 @@
   --z-modal: 500;
   --z-toast: 600;
   --z-tooltip: 700;
+  --z-command: 900;
 
   --color-paper: oklch(97.8% 0.004 250);
   --color-paper-2: oklch(94.5% 0.008 90);
@@ -882,6 +883,91 @@ table.sr-only {
 
 .sidebar-backdrop {
   display: none;
+}
+
+/* Command palette */
+
+.command-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-command);
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  padding: 14vh 20px 24px;
+  background: var(--color-backdrop);
+}
+
+.command-palette {
+  width: min(560px, 100%);
+  overflow: hidden;
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  background: var(--color-paper-2);
+  box-shadow: var(--shadow-pinned);
+}
+
+.command-input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--space-lg);
+  border: 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  background: transparent;
+  color: var(--color-ink);
+  font-size: var(--text-md);
+}
+
+.command-input::placeholder {
+  color: var(--color-muted);
+}
+
+.command-list {
+  max-height: 50vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-2xs);
+  list-style: none;
+}
+
+.command-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out),
+    transform var(--dur-short) var(--ease-out);
+}
+
+.command-item svg {
+  color: var(--color-subtle);
+}
+
+.command-item.is-active {
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+.command-item.is-active svg {
+  color: var(--color-accent);
+}
+
+.command-item:active {
+  transform: translateY(1px);
+}
+
+.command-empty {
+  margin: 0;
+  padding: var(--space-lg) var(--space-md);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
 }
 
 .app-content {
