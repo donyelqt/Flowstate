@@ -9,6 +9,7 @@ import {
   CheckSquare,
   LayoutDashboard,
   Plus,
+  Settings,
   Target,
   X,
 } from 'lucide-react';
@@ -27,6 +28,7 @@ const primaryItems: NavItem[] = [
   { href: '/goals', label: 'Goals', icon: Target },
   { href: '/tasks', label: 'Tasks', icon: CheckSquare },
   { href: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
 type AppShellProps = {
