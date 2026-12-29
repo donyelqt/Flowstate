@@ -3,32 +3,23 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  BarChart3,
-  CalendarDays,
-  CheckSquare,
-  LayoutDashboard,
-  Plus,
-  Settings,
-  Target,
-  X,
-} from 'lucide-react';
 
 import { signOut } from '@/auth/client';
+import { SidebarIcon, type SidebarIconName } from '@/components/SidebarIcon';
 
 type NavItem = {
   href: string;
   label: string;
-  icon: typeof LayoutDashboard;
+  icon: SidebarIconName;
 };
 
 const primaryItems: NavItem[] = [
-  { href: '/overview', label: 'Overview', icon: LayoutDashboard },
-  { href: '/daily', label: 'Daily plan', icon: CalendarDays },
-  { href: '/goals', label: 'Goals', icon: Target },
-  { href: '/tasks', label: 'Tasks', icon: CheckSquare },
-  { href: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { href: '/settings', label: 'Settings', icon: Settings },
+  { href: '/overview', label: 'Overview', icon: 'overview' },
+  { href: '/daily', label: 'Daily plan', icon: 'daily-plan' },
+  { href: '/goals', label: 'Goals', icon: 'goals' },
+  { href: '/tasks', label: 'Tasks', icon: 'tasks' },
+  { href: '/analytics', label: 'Analytics', icon: 'analytics' },
+  { href: '/settings', label: 'Settings', icon: 'settings' },
 ];
 
 type AppShellProps = {
@@ -153,14 +144,14 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
             aria-label="Close menu"
             onClick={() => closeMenu(true)}
           >
-            <X aria-hidden="true" size={18} strokeWidth={1.75} />
+            <SidebarIcon name="close" size={18} />
           </button>
         </div>
 
         <div className="sidebar-scroll">
           <nav aria-label="Main">
             <ul className="sidebar-nav">
-              {primaryItems.map(({ href, label, icon: Icon }) => {
+              {primaryItems.map(({ href, label, icon }) => {
                 const current = isCurrent(pathname, href);
 
                 return (
@@ -171,7 +162,7 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
                       aria-current={current ? 'page' : undefined}
                       onClick={() => setOpen(false)}
                     >
-                      <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
+                      <SidebarIcon name={icon} size={18} />
                       <span>{label}</span>
                     </Link>
                   </li>
@@ -183,11 +174,11 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
           <div className="sidebar-actions">
             <p className="sidebar-heading">New</p>
             <Link className="sidebar-action" href="/goals/new" onClick={() => setOpen(false)}>
-              <Plus aria-hidden="true" size={16} strokeWidth={1.75} />
+              <SidebarIcon name="plus" size={16} />
               New goal
             </Link>
             <Link className="sidebar-action" href="/tasks/new" onClick={() => setOpen(false)}>
-              <Plus aria-hidden="true" size={16} strokeWidth={1.75} />
+              <SidebarIcon name="plus" size={16} />
               New task
             </Link>
           </div>
