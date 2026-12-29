@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { signOut } from '@/auth/client';
 import { CommandPalette } from '@/components/CommandPalette';
 import { SidebarIcon, type SidebarIconName } from '@/components/SidebarIcon';
+import { ToastProvider } from '@/components/Toaster';
 
 type NavItem = {
   href: string;
@@ -276,9 +277,11 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
           </button>
         </div>
 
-        <main id="main" className="app-main" tabIndex={-1}>
-          {children}
-        </main>
+        <ToastProvider>
+          <main id="main" className="app-main" tabIndex={-1}>
+            {children}
+          </main>
+        </ToastProvider>
       </div>
     </div>
   );
