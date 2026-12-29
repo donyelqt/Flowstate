@@ -110,6 +110,26 @@
   --display-weight: var(--weight-bold);
 }
 
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-paper: oklch(14% 0.012 250);
+  --color-paper-2: oklch(16% 0.01 250);
+  --color-paper-3: oklch(19% 0.01 250);
+  --color-surface: oklch(18% 0.012 250);
+  --color-surface-2: oklch(21% 0.01 250);
+  --color-ink: oklch(97% 0.01 250);
+  --color-ink-2: oklch(89% 0.01 250);
+  --color-muted: oklch(76% 0.01 250);
+  --color-subtle: oklch(66% 0.01 250);
+  --color-rule: oklch(33% 0.01 250);
+  --color-rule-2: oklch(29% 0.01 250);
+  --color-accent: oklch(64% 0.1 200);
+  --color-accent-hover: oklch(72% 0.1 200);
+  --color-accent-ink: oklch(18% 0.01 250);
+  --color-focus: oklch(68% 0.1 200);
+}
+
 *,
 *::before,
 *::after {
