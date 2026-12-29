@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+
+import { render as baseRender, screen } from '@testing-library/react';
+
+import { ToastProvider } from '@/components/Toaster';
+
+const render = (ui: ReactElement) => baseRender(<ToastProvider>{ui}</ToastProvider>);
 
 const { getTodayIsoDateMock } = vi.hoisted(() => ({
   getTodayIsoDateMock: vi.fn(() => '2026-12-26'),
