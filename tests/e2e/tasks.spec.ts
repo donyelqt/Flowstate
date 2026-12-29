@@ -85,6 +85,26 @@ test('creates a task under a milestone, toggles it, and filters by status', asyn
   await expect(page.locator('.task-row').filter({ hasText: 'Write the release notes' })).toHaveCount(0);
 });
 
+test('shows a dismissible toast when a task is toggled', async ({ page }) => {
+  await signUp(page, 'Margaret Hamilton');
+  const goalId = await createGoal(page, `Toast ${randomUUID()}`);
+
+  await createTask(page, goalId, 'Confirm the abort', 'medium', isoDate(0));
+
+  const row = page.locator('.task-row').filter({ hasText: 'Confirm the abort' });
+  await row.getByRole('checkbox').click();
+
+  await expect(row.getByRole('checkbox')).toBeChecked();
+  await expect(row).toContainText('Complete');
+
+  const toast = page.locator('.toast').filter({ hasText: 'Task completed.' });
+  await expect(toast).toBeVisible();
+  await expect(toast).toHaveAttribute('role', 'status');
+
+  await page.getByRole('button', { name: 'Dismiss notification' }).click();
+  await expect(toast).toBeHidden();
+});
+
 test('orders due tasks by priority on the daily plan', async ({ page }) => {
   await signUp(page, 'Katherine Johnson');
   const goalId = await createGoal(page, `Run ${randomUUID()}`);
