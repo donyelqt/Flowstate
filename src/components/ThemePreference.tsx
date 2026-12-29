@@ -50,14 +50,14 @@ export function ThemePreference() {
       return;
     }
 
-    document.documentElement.dataset.bgTexture = textureMode;
+    document.documentElement.dataset.bg = textureMode;
     window.localStorage.setItem(TEXTURE_KEY, textureMode);
   }, [textureMode]);
 
   return (
     <div className="theme-preference">
       <p>Theme choice is saved on this device.</p>
-      <div className="theme-toggle">
+      <div className="theme-toggle" role="group" aria-label="Color theme">
         <button
           type="button"
           aria-pressed={theme === 'light'}
@@ -74,7 +74,7 @@ export function ThemePreference() {
         </button>
       </div>
       <p>Background texture choice is saved on this device.</p>
-      <div className="theme-toggle">
+      <div className="theme-toggle" role="group" aria-label="Background texture">
         <button
           type="button"
           aria-pressed={textureMode === 'textured'}
