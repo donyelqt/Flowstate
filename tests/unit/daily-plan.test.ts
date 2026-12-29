@@ -61,6 +61,22 @@ describe('buildDailyPlan', () => {
     expect(tasks[0].id).toBe('low');
   });
 
+  it('breaks priority ties with due date, then title, then id', () => {
+    const tasks = [
+      task({ id: 'overdue', priority: 'high', dueDate: '2026-12-20', title: 'Z' }),
+      task({ id: 'no-title', priority: 'high', dueDate: '2026-12-26', title: undefined }),
+      task({ id: 'today', priority: 'high', dueDate: '2026-12-26', title: 'A' }),
+      task({ id: 'title-b', priority: 'high', dueDate: '2026-12-26', title: 'B' }),
+    ];
+
+    expect(buildDailyPlan(tasks, '2026-12-26').map((item) => item.id)).toEqual([
+      'overdue',
+      'no-title',
+      'today',
+      'title-b',
+    ]);
+  });
+
   it('returns an empty list when nothing is due', () => {
     expect(buildDailyPlan([], '2026-12-26')).toEqual([]);
   });
