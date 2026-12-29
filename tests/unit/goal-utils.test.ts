@@ -123,8 +123,11 @@ describe('validateGoalUpdate', () => {
     const empty = validateGoalUpdate({});
     const invalid = validateGoalUpdate({ status: 'archived' });
 
-    expect(empty.success).toBe(false);
-    expect(empty.success ? '' : empty.firstField).toBe('title');
+    expect(empty).toEqual({
+      success: false,
+      firstField: 'title',
+      errors: { title: 'Provide at least one field to update.' },
+    });
     expect(invalid).toEqual({
       success: false,
       firstField: 'status',
@@ -139,6 +142,14 @@ describe('validateGoalUpdate', () => {
       success: false,
       firstField: 'title',
       errors: { title: 'Enter a goal title.' },
+    });
+  });
+
+  it('reports a null update input as a title error', () => {
+    expect(validateGoalUpdate(null)).toEqual({
+      success: false,
+      firstField: 'title',
+      errors: { title: 'Invalid input: expected object, received null' },
     });
   });
 });
