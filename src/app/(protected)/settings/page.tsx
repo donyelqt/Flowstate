@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { ThemePreference } from '@/components/ThemePreference';
+import { SettingsIndex } from '@/components/SettingsIndex';
 import { getSessionUser } from '@/server/session';
 
 export const metadata: Metadata = {
@@ -20,31 +19,12 @@ export default async function SettingsPage() {
   return (
     <div className="page">
       <header className="page-head">
-        <h1>Settings</h1>
-        <p>Account details and appearance preferences.</p>
+        <div>
+          <h1>Settings</h1>
+          <p className="page-lede">Your account and the look of your workspace.</p>
+        </div>
       </header>
-      <div className="panels">
-        <section className="guide-pane" aria-labelledby="account-title">
-          <h2 id="account-title">Account</h2>
-          <dl className="glossary">
-            <div className="glossary-row">
-              <dt>Name</dt>
-              <dd>{user.name}</dd>
-            </div>
-            <div className="glossary-row">
-              <dt>Email</dt>
-              <dd>{user.email}</dd>
-            </div>
-          </dl>
-          <Link className="btn-quiet" href="/overview">
-            Back to overview
-          </Link>
-        </section>
-        <section className="guide-pane" aria-labelledby="appearance-title">
-          <h2 id="appearance-title">Appearance</h2>
-          <ThemePreference />
-        </section>
-      </div>
+      <SettingsIndex name={user.name} email={user.email} />
     </div>
   );
 }
