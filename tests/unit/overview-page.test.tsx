@@ -1,4 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+
+import { render as baseRender, screen } from '@testing-library/react';
+
+import { ToastProvider } from '@/components/Toaster';
+
+const render = (ui: ReactElement) => baseRender(<ToastProvider>{ui}</ToastProvider>);
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { buildDailyPlanMock } = vi.hoisted(() => ({
