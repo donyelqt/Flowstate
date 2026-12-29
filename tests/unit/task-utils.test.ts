@@ -169,6 +169,14 @@ describe('validateTaskUpdate', () => {
       errors: { title: 'Provide at least one field to update.' },
     });
   });
+
+  it('reports a null update input as a title error', () => {
+    expect(validateTaskUpdate(null)).toEqual({
+      success: false,
+      firstField: 'title',
+      errors: { title: 'Invalid input: expected object, received null' },
+    });
+  });
 });
 
 describe('priority helpers', () => {
