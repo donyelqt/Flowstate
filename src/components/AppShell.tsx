@@ -24,6 +24,8 @@ const primaryItems: NavItem[] = [
   { href: '/settings', label: 'Settings', icon: 'settings' },
 ];
 
+const SIDEBAR_COLLAPSED_KEY = 'flowstate-sidebar-collapsed';
+
 type AppShellProps = {
   children: ReactNode;
   userName: string;
@@ -42,10 +44,32 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [desktop, setDesktop] = useState(true);
+
+  const railCollapsed = collapsed && desktop;
 
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+
+    if (stored === 'true') {
+      setCollapsed(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 68rem)');
+    const update = () => setDesktop(query.matches);
+
+    update();
+    query.addEventListener('change', update);
+
+    return () => query.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -120,6 +144,14 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
     }
   };
 
+  const toggleRail = () => {
+    setCollapsed((value) => {
+      const next = !value;
+      window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      return next;
+    });
+  };
+
   const handleSignOut = async () => {
     if (signingOut) {
       return;
@@ -154,9 +186,11 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
     .toUpperCase();
 
   return (
-    <div className="app-shell">
+    <div className={railCollapsed ? 'app-shell is-collapsed' : 'app-shell'}>
       <aside
-        className={open ? 'app-sidebar is-open' : 'app-sidebar'}
+        className={['app-sidebar', open ? 'is-open' : '', railCollapsed ? 'is-collapsed' : '']
+          .filter(Boolean)
+          .join(' ')}
         id="app-sidebar"
         aria-label="Workspace navigation"
       >
@@ -241,6 +275,18 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
             </p>
           ) : null}
         </div>
+
+        <button
+          type="button"
+          className="sidebar-collapse"
+          aria-label={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!railCollapsed}
+          aria-controls="app-sidebar"
+          title={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          onClick={toggleRail}
+        >
+          <span aria-hidden="true">{railCollapsed ? '>' : '<'}</span>
+        </button>
       </aside>
 
       {open ? (
