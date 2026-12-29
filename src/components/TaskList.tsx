@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { EmptyState } from '@/components/EmptyState';
+import { useToast } from '@/components/Toaster';
 import { PRIORITY_LABELS } from '@/lib/taskUtils';
 import type { Task } from '@/server/db/schema';
 import { toggleTaskCompleteAction } from '@/server/actions/tasks';
@@ -24,7 +25,7 @@ export function TaskList({
 }: TaskListProps) {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [pendingId, setPendingId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     setTasks(initialTasks);
@@ -35,14 +36,13 @@ export function TaskList({
       return;
     }
 
-    setError(null);
     setPendingId(task.id);
 
     try {
       const result = await toggleTaskCompleteAction(task.id, !task.isComplete);
 
       if (!result.ok) {
-        setError(result.error.message);
+        toast(result.error.message, 'error');
         setPendingId(null);
         return;
       }
@@ -50,9 +50,10 @@ export function TaskList({
       setTasks((current) =>
         current.map((item) => (item.id === task.id ? result.data : item)),
       );
+      toast(task.isComplete ? 'Task reopened.' : 'Task completed.');
       setPendingId(null);
     } catch {
-      setError('Could not update task. Try again.');
+      toast('Could not update task. Try again.', 'error');
       setPendingId(null);
     }
   };
@@ -70,11 +71,6 @@ export function TaskList({
 
   return (
     <div className="task-list-panel">
-      {error ? (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      ) : null}
       <ul className="task-list">
         {tasks.map((task) => (
           <li
