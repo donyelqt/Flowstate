@@ -66,14 +66,14 @@
   --color-ink: oklch(19% 0.02 250);
   --color-ink-2: oklch(32% 0.02 250);
   --color-muted: oklch(44% 0.02 250);
-  --color-subtle: oklch(52% 0.015 250);
+  --color-subtle: oklch(48% 0.015 250);
   --color-rule: oklch(84% 0.01 250);
   --color-rule-2: oklch(90% 0.008 250);
-  --color-accent: oklch(52% 0.12 200);
+  --color-accent: oklch(47% 0.12 200);
   --color-accent-hover: oklch(45% 0.12 200);
   --color-accent-soft: oklch(92% 0.04 200);
   --color-accent-ink: oklch(98.5% 0.003 250);
-  --color-focus: oklch(52% 0.12 200);
+  --color-focus: oklch(47% 0.12 200);
   --color-cool: oklch(58% 0.1 255);
   --color-ok: oklch(52% 0.1 155);
   --color-ok-soft: oklch(93% 0.04 155);
@@ -83,6 +83,8 @@
   --color-bad-soft: oklch(96% 0.03 25);
   --color-error: oklch(55% 0.16 25);
   --color-success: oklch(52% 0.1 155);
+  --color-shadow: oklch(19% 0.02 250);
+  --color-tape: oklch(81.5% 0.018 95);
 
   --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-body: var(--font-display);
@@ -126,8 +128,20 @@ html[data-theme='dark'] {
   --color-rule-2: oklch(29% 0.01 250);
   --color-accent: oklch(64% 0.1 200);
   --color-accent-hover: oklch(72% 0.1 200);
+  --color-accent-soft: oklch(27% 0.04 200);
   --color-accent-ink: oklch(18% 0.01 250);
   --color-focus: oklch(68% 0.1 200);
+  --color-cool: oklch(70% 0.1 255);
+  --color-ok: oklch(72% 0.1 155);
+  --color-ok-soft: oklch(25% 0.035 155);
+  --color-warning: oklch(78% 0.12 80);
+  --color-warning-soft: oklch(26% 0.035 70);
+  --color-bad: oklch(76% 0.14 25);
+  --color-bad-soft: oklch(25% 0.045 25);
+  --color-error: oklch(76% 0.14 25);
+  --color-success: oklch(72% 0.1 155);
+  --color-tape: oklch(32% 0.012 90);
+  --paper-light: none;
 }
 
 html[data-bg='plain'] {
@@ -2041,7 +2055,7 @@ table.sr-only {
 .auth-shell {
   display: block;
   min-height: 100svh;
-  background-color: #f2f3f1;
+  background-color: var(--color-paper);
   background-image: var(--paper-light), var(--paper-texture);
   color: var(--color-ink);
 }
@@ -2074,8 +2088,8 @@ table.sr-only {
   width: 16px;
   height: 16px;
   border-radius: 1px;
-  background: #0e7490;
-  box-shadow: 2px 2px 0 rgba(23, 33, 38, 0.18);
+  background: var(--color-accent);
+  box-shadow: 2px 2px 0 color-mix(in oklab, var(--color-shadow) 18%, transparent);
 }
 
 .auth-home {
@@ -2112,13 +2126,13 @@ table.sr-only {
   padding: clamp(28px, 3.2vw, 40px);
   border: 1px solid color-mix(in oklab, var(--color-ink) 14%, transparent);
   border-radius: 2px;
-  background-color: #e7e2d6;
+  background-color: var(--color-paper-2);
   background-image: var(--paper-texture);
   box-shadow:
-    0 1px 0 rgba(23, 33, 38, 0.24),
-    0 18px 40px -28px rgba(23, 33, 38, 0.55),
-    inset 0 0 0 1px rgba(23, 33, 38, 0.08),
-    inset 0 -0.139rem 0 rgba(23, 33, 38, 0.06);
+    0 1px 0 color-mix(in oklab, var(--color-shadow) 24%, transparent),
+    0 18px 40px -28px color-mix(in oklab, var(--color-shadow) 55%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--color-shadow) 8%, transparent),
+    inset 0 -0.139rem 0 color-mix(in oklab, var(--color-shadow) 6%, transparent);
   transform: rotate(-0.5deg);
 }
 
@@ -2128,7 +2142,7 @@ table.sr-only {
   left: 28px;
   width: 64px;
   height: 22px;
-  background: #cbc7b8;
+  background: var(--color-tape);
   border-left: 1px dashed color-mix(in oklab, var(--color-ink) 16%, transparent);
   border-right: 1px dashed color-mix(in oklab, var(--color-ink) 16%, transparent);
   transform: rotate(-35deg);
@@ -2193,8 +2207,8 @@ table.sr-only {
   padding: clamp(24px, 3vw, 32px);
   border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-md);
-  background-color: #f2f3f1;
-  box-shadow: 0 1px 2px rgba(23, 33, 38, 0.08);
+  background-color: var(--color-paper);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--color-shadow) 8%, transparent);
 }
 
 .auth-panel-label {
@@ -2228,6 +2242,61 @@ table.sr-only {
 
 .auth-switch a {
   color: var(--color-accent);
+}
+
+.theme-preference {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.theme-preference p {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.theme-preference p:not(:first-child) {
+  margin-top: var(--space-md);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  gap: var(--space-3xs);
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-3xs);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.theme-toggle button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 var(--space-md);
+  border: var(--rule-hair) solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    border-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out);
+}
+
+.theme-toggle button:hover {
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+}
+
+.theme-toggle button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
 }
 
 @media (max-width: 56rem) {
@@ -2289,7 +2358,7 @@ table.sr-only {
 .app-content,
 .app-sidebar,
 .app-mobile-bar {
-  background-color: #f2f3f1;
+  background-color: var(--color-paper);
   background-image: var(--paper-texture-quiet);
 }
 
@@ -2299,7 +2368,7 @@ table.sr-only {
 .guide-pane,
 .stat-card,
 .chart-panel {
-  background-color: #e7e2d6;
+  background-color: var(--color-paper-2);
 }
 
 /* Responsive */

@@ -8,7 +8,7 @@ describe('ThemePreference', () => {
   beforeEach(() => {
     window.localStorage.clear();
     document.documentElement.removeAttribute('data-theme');
-    document.documentElement.removeAttribute('data-bg-texture');
+    document.documentElement.removeAttribute('data-bg');
   });
 
   it('restores stored theme and texture preference and persists toggles', async () => {
@@ -22,7 +22,7 @@ describe('ThemePreference', () => {
       expect(document.documentElement.dataset.theme).toBe('dark');
     });
     await waitFor(() => {
-      expect(document.documentElement.dataset.bgTexture).toBe('plain');
+      expect(document.documentElement.dataset.bg).toBe('plain');
     });
 
     expect(window.localStorage.getItem('flowstate-theme')).toBe('dark');
@@ -47,7 +47,7 @@ describe('ThemePreference', () => {
 
     await user.click(screen.getByRole('button', { name: 'Textured' }));
 
-    expect(document.documentElement.dataset.bgTexture).toBe('textured');
+    expect(document.documentElement.dataset.bg).toBe('textured');
     expect(window.localStorage.getItem('flowstate-bg-texture')).toBe('textured');
     expect(screen.getByRole('button', { name: 'Textured' })).toHaveAttribute(
       'aria-pressed',

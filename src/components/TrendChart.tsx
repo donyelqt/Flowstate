@@ -72,7 +72,12 @@ function TrendSeries({ title, points }: TrendSeriesProps) {
               }}
               labelStyle={{ color: 'var(--color-ink-2)' }}
             />
-            <Legend wrapperStyle={{ fontSize: 12, color: 'var(--color-muted)' }} />
+            <Legend
+              wrapperStyle={{ fontSize: 12 }}
+              formatter={(value) => (
+                <span style={{ color: 'var(--color-ink-2)' }}>{value}</span>
+              )}
+            />
             <Line
               type="monotone"
               dataKey="created"
