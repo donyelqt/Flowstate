@@ -81,7 +81,7 @@ function collectFieldErrors<TField extends string>(
   };
 }
 
-export function validateSignUp(values: SignUpValues): SignUpValidation {
+export function validateSignUp(values: unknown): SignUpValidation {
   const result = signUpSchema.safeParse(values);
 
   if (result.success) {
@@ -91,7 +91,7 @@ export function validateSignUp(values: SignUpValues): SignUpValidation {
   return { success: false, ...collectFieldErrors<SignUpField>(result.error.issues) };
 }
 
-export function validateSignIn(values: SignInValues): SignInValidation {
+export function validateSignIn(values: unknown): SignInValidation {
   const result = signInSchema.safeParse(values);
 
   if (result.success) {
