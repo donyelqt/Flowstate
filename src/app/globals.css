@@ -1152,6 +1152,7 @@ table.sr-only {
 
 .filter-tab {
   flex: 0 0 auto;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 var(--space-sm);
   border-bottom: 2px solid transparent;
@@ -2143,6 +2144,7 @@ table.sr-only {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   color: var(--color-ink);
   font-size: 24px;
   font-weight: var(--weight-bold);
@@ -2160,6 +2162,10 @@ table.sr-only {
 }
 
 .auth-home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-2xs);
   color: var(--color-ink-2);
   font-size: 14px;
   text-decoration: none;
