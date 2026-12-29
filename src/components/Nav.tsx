@@ -27,6 +27,7 @@ export default function Nav() {
   const pathname = usePathname();
   const { data: session } = useSession();
   const isLanding = pathname === '/';
+  const hasMenuContent = !isLanding || Boolean(session);
   const [open, setOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -89,44 +90,48 @@ export default function Nav() {
         <Link className="brand" href="/" onClick={closeMenu}>
           Flowstate
         </Link>
-        <button
-          ref={toggleRef}
-          type="button"
-          className="nav-toggle"
-          aria-expanded={open}
-          aria-controls="site-nav"
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? (
-            <X aria-hidden="true" size={18} strokeWidth={1.75} />
-          ) : (
-            <Menu aria-hidden="true" size={18} strokeWidth={1.75} />
-          )}
-          <span>{open ? 'Close' : 'Menu'}</span>
-        </button>
-        <nav id="site-nav" className={open ? 'site-nav is-open' : 'site-nav'} aria-label="Primary">
-          {!isLanding && (
-            <ul className="nav-list">
-              {links.map(({ href, label }) => {
-                const current = isCurrent(pathname, href);
+        {hasMenuContent ? (
+          <button
+            ref={toggleRef}
+            type="button"
+            className="nav-toggle"
+            aria-expanded={open}
+            aria-controls="site-nav"
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? (
+              <X aria-hidden="true" size={18} strokeWidth={1.75} />
+            ) : (
+              <Menu aria-hidden="true" size={18} strokeWidth={1.75} />
+            )}
+            <span>{open ? 'Close' : 'Menu'}</span>
+          </button>
+        ) : null}
+        {hasMenuContent ? (
+          <nav id="site-nav" className={open ? 'site-nav is-open' : 'site-nav'} aria-label="Primary">
+            {!isLanding && (
+              <ul className="nav-list">
+                {links.map(({ href, label }) => {
+                  const current = isCurrent(pathname, href);
 
-                return (
-                  <li key={href}>
-                    <Link
-                      className="nav-link"
-                      href={href}
-                      aria-current={current ? 'page' : undefined}
-                      onClick={closeMenu}
-                    >
-                      {label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {!isLanding || Boolean(session) ? <AuthControls onNavigate={closeMenu} /> : null}
-        </nav>
+                  return (
+                    <li key={href}>
+                      <Link
+                        className="nav-link"
+                        href={href}
+                        aria-current={current ? 'page' : undefined}
+                        onClick={closeMenu}
+                      >
+                        {label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {!isLanding || Boolean(session) ? <AuthControls onNavigate={closeMenu} /> : null}
+          </nav>
+        ) : null}
       </div>
     </header>
   );

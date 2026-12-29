@@ -87,6 +87,15 @@ describe('Nav', () => {
     expect(screen.queryByRole('button', { name: 'Auth action' })).toBeNull();
   });
 
+  it('hides the menu toggle and navigation on the landing route for a guest', () => {
+    usePathnameMock.mockReturnValue('/');
+
+    render(<Nav />);
+
+    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();
+  });
+
   it('marks nested goal routes as current', () => {
     usePathnameMock.mockReturnValue('/goals/123');
     render(<Nav />);
