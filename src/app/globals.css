@@ -1553,7 +1553,7 @@ table.sr-only {
 /* Landing */
 
 .landing {
-  background: var(--color-paper);
+  background: var(--landing-paper);
 }
 
 .landing-main {
@@ -1585,7 +1585,7 @@ table.sr-only {
 .landing-lede {
   max-width: 46ch;
   margin-top: var(--space-lg);
-  color: var(--color-muted);
+  color: var(--landing-ink-2);
   font-size: var(--text-xl);
   line-height: 1.35;
 }
@@ -1878,7 +1878,7 @@ table.sr-only {
 .landing-workflow-head p {
   max-width: 44ch;
   margin: 0 0 0.35em;
-  color: var(--color-ink-2);
+  color: var(--landing-ink-2);
   font-size: clamp(1rem, 1.1vw, 1.125rem);
   line-height: 1.55;
 }
@@ -1969,7 +1969,7 @@ table.sr-only {
   left: 22px;
   width: 64px;
   height: 22px;
-  background: #cbc7b8;
+  background: var(--landing-tape);
   border-left: 1px dashed color-mix(in oklab, var(--landing-ink) 16%, transparent);
   border-right: 1px dashed color-mix(in oklab, var(--landing-ink) 16%, transparent);
   transform: rotate(-35deg);
@@ -1986,7 +1986,7 @@ table.sr-only {
 
 .landing-chain-detail {
   max-width: 26ch;
-  color: var(--color-ink-2);
+  color: var(--landing-ink-2);
   font-size: 15px;
   line-height: 1.5;
 }
@@ -2001,8 +2001,8 @@ table.sr-only {
 
 .landing-footer {
   padding-block: var(--space-xl);
-  border-top: var(--rule-hair) solid var(--color-rule);
-  background: var(--color-paper-2);
+  border-top: var(--rule-hair) solid color-mix(in oklab, var(--landing-ink) 16%, transparent);
+  background: var(--landing-card);
 }
 
 .landing-footer-inner {
@@ -2022,13 +2022,13 @@ table.sr-only {
 }
 
 .landing-footer-name {
-  color: var(--color-ink);
+  color: var(--landing-ink);
   font-weight: var(--weight-bold);
 }
 
 .landing-footer-brand p + p {
   max-width: 46ch;
-  color: var(--color-muted);
+  color: var(--landing-ink-2);
   font-size: var(--text-sm);
 }
 
@@ -2039,13 +2039,18 @@ table.sr-only {
 }
 
 .landing-footer-links a {
-  color: var(--color-ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--landing-ink-2);
   font-size: var(--text-sm);
   text-decoration: none;
 }
 
 .landing-footer-links a:hover {
-  color: var(--color-accent);
+  color: var(--landing-cyan-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -2739,11 +2744,15 @@ table.sr-only {
 
 .landing {
   position: relative;
+  color-scheme: light;
 
   --landing-ink: #172126;
+  --landing-ink-2: #35444b;
   --landing-paper: #f2f3f1;
   --landing-card: #e7e2d6;
   --landing-cyan: #0e7490;
+  --landing-cyan-text: #0a5f76;
+  --landing-tape: #cbc7b8;
   --landing-paper-texture:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .13 0 0 0 0 .15 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"),
     repeating-linear-gradient(104deg, rgba(23, 33, 38, 0.022) 0 1px, rgba(23, 33, 38, 0) 1px 11px);
@@ -2751,6 +2760,37 @@ table.sr-only {
     radial-gradient(900px 620px at 16% 2%, rgba(250, 251, 248, 0.95), rgba(250, 251, 248, 0) 62%),
     radial-gradient(760px 560px at 90% 18%, rgba(224, 229, 224, 0.72), rgba(224, 229, 224, 0) 70%),
     radial-gradient(820px 620px at 72% 94%, rgba(14, 116, 144, 0.075), rgba(14, 116, 144, 0) 68%);
+
+  --color-paper: var(--landing-paper);
+  --color-paper-2: var(--landing-card);
+  --color-paper-3: var(--landing-card);
+  --color-surface: var(--landing-paper);
+  --color-surface-2: var(--landing-card);
+  --color-ink: var(--landing-ink);
+  --color-ink-2: var(--landing-ink-2);
+  --color-muted: var(--landing-ink-2);
+  --color-subtle: var(--landing-ink-2);
+  --color-rule: color-mix(in oklab, var(--landing-ink) 16%, transparent);
+  --color-rule-2: color-mix(in oklab, var(--landing-ink) 10%, transparent);
+  --color-accent: var(--landing-cyan);
+  --color-accent-hover: #0b647e;
+  --color-accent-soft: var(--landing-card);
+  --color-accent-ink: var(--landing-paper);
+  --color-focus: var(--landing-cyan);
+  --color-cool: var(--landing-cyan);
+  --color-ok: oklch(52% 0.1 155);
+  --color-ok-soft: oklch(93% 0.04 155);
+  --color-warning: oklch(52% 0.12 70);
+  --color-warning-soft: oklch(96% 0.03 70);
+  --color-bad: oklch(50% 0.16 25);
+  --color-bad-soft: oklch(96% 0.03 25);
+  --color-error: oklch(55% 0.16 25);
+  --color-success: oklch(52% 0.1 155);
+  --paper-texture: var(--landing-paper-texture);
+  --paper-light: var(--landing-paper-light);
+
+  color: var(--landing-ink);
+  background-color: var(--landing-paper);
 }
 
 .landing .topbar {
@@ -2784,6 +2824,8 @@ table.sr-only {
 .landing .brand {
   grid-column: 1;
   gap: clamp(6px, 0.764vw, 11px);
+  min-height: 44px;
+  color: var(--landing-ink);
   font-size: clamp(20px, 1.944vw, 28px);
   letter-spacing: -0.04em;
 }
@@ -2811,10 +2853,15 @@ table.sr-only {
 }
 
 .landing .nav-link {
-  min-height: 100%;
+  min-height: 44px;
+  color: var(--landing-ink-2);
   font-size: clamp(15px, 1.528vw, 22px);
   font-weight: 600;
   letter-spacing: -0.015em;
+}
+
+.landing .nav-link:hover {
+  color: var(--landing-cyan-text);
 }
 
 .landing .nav-auth {
@@ -2830,8 +2877,8 @@ table.sr-only {
 }
 
 .landing .nav-auth .nav-link:hover {
-  color: var(--landing-cyan);
-  text-decoration-color: var(--landing-cyan);
+  color: var(--landing-cyan-text);
+  text-decoration-color: var(--landing-cyan-text);
 }
 
 .landing .nav-auth .btn-primary {
@@ -2849,6 +2896,9 @@ table.sr-only {
 
 .landing .nav-toggle {
   display: none;
+  border-color: color-mix(in oklab, var(--landing-ink) 16%, transparent);
+  background: var(--landing-paper);
+  color: var(--landing-ink);
 }
 
 .landing-copy {
@@ -2935,6 +2985,11 @@ table.sr-only {
 }
 
 .landing-signin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   color: rgba(23, 33, 38, 0.86);
   font-size: 1.458cqw;
   font-weight: 600;
@@ -2946,8 +3001,8 @@ table.sr-only {
 }
 
 .landing-signin:hover {
-  color: var(--landing-cyan);
-  text-decoration-color: var(--landing-cyan);
+  color: var(--landing-cyan-text);
+  text-decoration-color: var(--landing-cyan-text);
 }
 
 .landing-goal {
@@ -2991,7 +3046,7 @@ table.sr-only {
 }
 
 .landing-mono {
-  color: rgba(23, 33, 38, 0.62);
+  color: rgba(23, 33, 38, 0.68);
   font-family: var(--font-outlier);
   font-size: 0.972cqw;
   line-height: 1.1;
@@ -3075,7 +3130,7 @@ table.sr-only {
 
 .landing-deadline {
   margin: auto 0 0;
-  color: rgba(23, 33, 38, 0.58);
+  color: rgba(23, 33, 38, 0.68);
   font-family: var(--font-outlier);
   font-size: 0.903cqw;
   letter-spacing: 0.14em;
@@ -3093,7 +3148,7 @@ table.sr-only {
 
 .landing-stack-label {
   margin: 0 0 1.389cqw 0.139cqw;
-  color: rgba(23, 33, 38, 0.62);
+  color: rgba(23, 33, 38, 0.68);
   font-family: var(--font-outlier);
   font-size: 0.903cqw;
   letter-spacing: 0.13em;
@@ -3111,7 +3166,7 @@ table.sr-only {
   position: absolute;
   top: 1.111cqw;
   left: 1.111cqw;
-  color: rgba(23, 33, 38, 0.62);
+  color: rgba(23, 33, 38, 0.68);
   font-family: var(--font-outlier);
   font-size: 1.111cqw;
   letter-spacing: 0.06em;
@@ -3155,8 +3210,12 @@ table.sr-only {
     inset 0 0 0 1px rgba(242, 243, 241, 0.06);
 }
 
+.landing-tab-done h3 {
+  color: var(--landing-card);
+}
+
 .landing-tab-done .landing-tab-num {
-  color: rgba(231, 226, 214, 0.5);
+  color: rgba(231, 226, 214, 0.68);
 }
 
 .landing-tab-done .landing-tab-state {
@@ -3197,7 +3256,7 @@ table.sr-only {
 
 .landing-tab-on .landing-tab-state {
   margin-top: 0.694cqw;
-  color: var(--landing-cyan);
+  color: var(--landing-cyan-text);
   font-size: 1.25cqw;
   font-weight: 700;
 }
@@ -3217,7 +3276,7 @@ table.sr-only {
 }
 
 .landing-tab-off .landing-tab-state {
-  color: rgba(23, 33, 38, 0.58);
+  color: rgba(23, 33, 38, 0.68);
   font-family: var(--font-outlier);
   font-size: 0.972cqw;
   letter-spacing: 0.08em;
@@ -3265,7 +3324,7 @@ table.sr-only {
 }
 
 .landing-datum span {
-  color: rgba(23, 33, 38, 0.55);
+  color: rgba(23, 33, 38, 0.68);
   font-family: var(--font-outlier);
   font-size: 2.222cqw;
   letter-spacing: -0.02em;
@@ -3344,7 +3403,7 @@ table.sr-only {
   justify-content: space-between;
   gap: 1cqw;
   margin: auto 0 0;
-  color: rgba(23, 33, 38, 0.66);
+  color: rgba(23, 33, 38, 0.68);
   font-size: 1.25cqw;
   letter-spacing: -0.005em;
 }
@@ -3353,7 +3412,7 @@ table.sr-only {
   display: inline-flex;
   align-items: center;
   gap: 0.486cqw;
-  color: rgba(23, 33, 38, 0.6);
+  color: rgba(23, 33, 38, 0.68);
   font-family: var(--font-outlier);
   font-size: 0.903cqw;
   letter-spacing: 0.13em;
@@ -3498,6 +3557,26 @@ table.sr-only {
 
   .landing-mono {
     font-size: 11px;
+  }
+
+  .landing-progress {
+    font-size: 15px;
+  }
+
+  .landing-progress strong {
+    font-size: 18px;
+  }
+
+  .landing-datum span {
+    font-size: 22px;
+  }
+
+  .landing-tab-num {
+    font-size: 12px;
+  }
+
+  .landing-next-title b {
+    font-size: 12px;
   }
 
   .landing-status {
@@ -3823,8 +3902,8 @@ table.sr-only {
     grid-column: auto;
     grid-row: auto;
     padding: 16px 20px 32px;
-    border-bottom: 1px solid var(--color-rule);
-    background: var(--color-surface);
+    border-bottom: 1px solid color-mix(in oklab, var(--landing-ink) 16%, transparent);
+    background: var(--landing-paper);
     box-shadow: var(--shadow-pinned);
   }
 
@@ -3840,7 +3919,7 @@ table.sr-only {
 
   .landing .nav-link {
     min-height: 48px;
-    border-bottom: 1px solid var(--color-rule-2);
+    border-bottom: 1px solid color-mix(in oklab, var(--landing-ink) 10%, transparent);
     font-size: 16px;
   }
 
@@ -3977,7 +4056,7 @@ table.sr-only {
   left: 24px;
   width: 64px;
   height: 22px;
-  background: #cbc7b8;
+  background: var(--landing-tape);
   border-left: 1px dashed rgba(23, 33, 38, 0.16);
   border-right: 1px dashed rgba(23, 33, 38, 0.16);
   transform: rotate(-35deg);
@@ -4017,7 +4096,7 @@ table.sr-only {
 
 .landing-manifesto {
   padding-block: clamp(96px, 12vw, 176px);
-  border-top: 1px solid var(--color-rule);
+  border-top: 1px solid color-mix(in oklab, var(--landing-ink) 16%, transparent);
   background-color: var(--landing-paper);
   background-image: var(--landing-paper-light), var(--landing-paper-texture);
   color: var(--landing-ink);
@@ -4050,7 +4129,7 @@ table.sr-only {
 .landing-manifesto-body {
   max-width: 44ch;
   margin: 20px 0 0;
-  color: var(--color-ink-2);
+  color: var(--landing-ink-2);
   font-size: 1rem;
   line-height: 1.6;
 }
@@ -4074,7 +4153,7 @@ table.sr-only {
   left: 24px;
   width: 64px;
   height: 22px;
-  background: #cbc7b8;
+  background: var(--landing-tape);
   border-left: 1px dashed rgba(23, 33, 38, 0.16);
   border-right: 1px dashed rgba(23, 33, 38, 0.16);
   transform: rotate(-35deg);
@@ -4096,7 +4175,7 @@ table.sr-only {
 
 .landing-manifesto-caption {
   padding: 12px 4px 2px;
-  color: rgba(23, 33, 38, 0.62);
+  color: rgba(23, 33, 38, 0.68);
   font-family: var(--font-outlier), ui-monospace, monospace;
   font-size: 11px;
   line-height: 1.4;
@@ -4212,7 +4291,7 @@ table.sr-only {
   left: -26px;
   width: 72px;
   height: 24px;
-  background: #cbc7b8;
+  background: var(--landing-tape);
   border-left: 1px dashed rgba(23, 33, 38, 0.16);
   border-right: 1px dashed rgba(23, 33, 38, 0.16);
   transform: rotate(-35deg);
@@ -4235,7 +4314,7 @@ table.sr-only {
   margin: 28px 0 0;
   padding-top: 16px;
   border-top: 1px solid rgba(23, 33, 38, 0.18);
-  color: rgba(23, 33, 38, 0.62);
+  color: rgba(23, 33, 38, 0.68);
   font-size: 0.875rem;
   line-height: 1.5;
 }
@@ -4324,7 +4403,7 @@ table.sr-only {
     justify-content: space-between;
     gap: 16px;
     margin-top: 14px;
-    color: rgba(231, 226, 214, 0.48);
+    color: rgba(231, 226, 214, 0.68);
     font-family: var(--font-outlier), ui-monospace, monospace;
     font-size: 11px;
     line-height: 1.4;

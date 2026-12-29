@@ -1,6 +1,6 @@
 .story-day {
   padding-block: clamp(64px, 8vw, 120px) 0;
-  border-top: var(--rule-hair) solid var(--color-rule);
+  border-top: var(--rule-hair) solid color-mix(in oklab, var(--landing-ink) 16%, transparent);
   background-color: var(--landing-paper);
   background-image: var(--landing-paper-light), var(--landing-paper-texture);
   color: var(--landing-ink);
@@ -55,7 +55,7 @@
 }
 
 .day-hud-hint {
-  color: var(--color-ink-2);
+  color: var(--landing-ink-2);
 }
 
 .day-track {
@@ -123,7 +123,7 @@
 .day-index {
   display: block;
   margin-top: 12px;
-  color: var(--color-ink-2);
+  color: var(--landing-ink-2);
   font-family: var(--font-outlier), ui-monospace, monospace;
   font-size: 11px;
   font-weight: 500;
@@ -150,7 +150,7 @@
 .day-copy p {
   max-width: 44ch;
   margin: 0;
-  color: var(--color-ink-2);
+  color: var(--landing-ink-2);
   font-size: clamp(1rem, 1.1vw, 1.125rem);
   line-height: 1.55;
 }
@@ -330,7 +330,7 @@
 .story-lede {
   max-width: 46ch;
   margin: 0 0 0.2em;
-  color: var(--color-ink-2);
+  color: var(--landing-ink-2);
   font-size: clamp(1rem, 1.1vw, 1.125rem);
   line-height: 1.55;
 }
