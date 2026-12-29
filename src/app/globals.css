@@ -664,6 +664,15 @@ table.sr-only {
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-ink);
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    border-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out),
+    transform var(--dur-short) var(--ease-out);
+}
+
+.sidebar-close:active {
+  transform: translateY(1px);
 }
 
 .sidebar-scroll {
@@ -690,6 +699,10 @@ table.sr-only {
   color: var(--color-ink-2);
   font-size: 18px;
   text-decoration: none;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out),
+    transform var(--dur-short) var(--ease-out);
 }
 
 .sidebar-link svg {
@@ -699,6 +712,11 @@ table.sr-only {
 .sidebar-link:hover {
   background: var(--color-surface);
   color: var(--color-ink);
+}
+
+.sidebar-link:not(.is-current):active {
+  background: var(--color-paper-3);
+  transform: translateY(1px);
 }
 
 .sidebar-link.is-current {
@@ -736,11 +754,20 @@ table.sr-only {
   color: var(--color-ink-2);
   font-size: var(--text-sm);
   text-decoration: none;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out),
+    transform var(--dur-short) var(--ease-out);
 }
 
 .sidebar-action:hover {
   background: var(--color-surface);
   color: var(--color-ink);
+}
+
+.sidebar-action:active {
+  background: var(--color-paper-3);
+  transform: translateY(1px);
 }
 
 .sidebar-account {
@@ -802,10 +829,17 @@ table.sr-only {
   background: transparent;
   color: var(--color-ink-2);
   font-size: var(--text-xs);
+  transition:
+    color var(--dur-short) var(--ease-out),
+    transform var(--dur-short) var(--ease-out);
 }
 
 .sidebar-signout:hover {
   color: var(--color-accent);
+}
+
+.sidebar-signout:not(:disabled):active {
+  transform: translateY(1px);
 }
 
 .sidebar-signout:disabled {
@@ -2290,12 +2324,17 @@ table.sr-only {
   transition:
     background-color var(--dur-short) var(--ease-out),
     border-color var(--dur-short) var(--ease-out),
-    color var(--dur-short) var(--ease-out);
+    color var(--dur-short) var(--ease-out),
+    transform var(--dur-short) var(--ease-out);
 }
 
 .theme-toggle button:hover {
   background: var(--color-paper-3);
   color: var(--color-ink);
+}
+
+.theme-toggle button:active {
+  transform: translateY(1px);
 }
 
 .theme-toggle button[aria-pressed='true'] {
@@ -2458,6 +2497,15 @@ table.sr-only {
     color: var(--color-ink);
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
+    transition:
+      background-color var(--dur-short) var(--ease-out),
+      border-color var(--dur-short) var(--ease-out),
+      color var(--dur-short) var(--ease-out),
+      transform var(--dur-short) var(--ease-out);
+  }
+
+  .menu-toggle:active {
+    transform: translateY(1px);
   }
 
   .app-main {
