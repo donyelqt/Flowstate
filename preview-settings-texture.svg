@@ -1,19 +1,240 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="420" viewBox="0 0 840 420">
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1080" viewBox="0 0 1680 1080" font-family="'Inter', 'Segoe UI', Helvetica, Arial, sans-serif">
   <defs>
-    <filter id="paperTexture" x="-10%" y="-10%" width="120%" height="120%">
+    <!-- Exact app-shell quiet texture: feTurbulence + feColorMatrix from globals.css. -->
+    <filter id="paperGrain" filterUnits="userSpaceOnUse" x="0" y="0" width="140" height="140" color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"/>
-      <feColorMatrix values="0 0 0 0 0.09  0 0 0 0 0.13  0 0 0 0 0.15  0 0 0 0 0.5"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.09  0 0 0 0 0.13  0 0 0 0 0.15  0 0 0 0.14 0"/>
     </filter>
+
+    <pattern id="paperTile" width="140" height="140" patternUnits="userSpaceOnUse">
+      <rect width="140" height="140" fill="#f2f3f1"/>
+      <rect width="140" height="140" filter="url(#paperGrain)"/>
+    </pattern>
+
+    <pattern id="paperTileZoom" width="140" height="140" patternUnits="userSpaceOnUse" patternTransform="scale(3)">
+      <rect width="140" height="140" fill="#f2f3f1"/>
+      <rect width="140" height="140" filter="url(#paperGrain)"/>
+    </pattern>
+
+    <radialGradient id="boardGlow" cx="0.82" cy="0.04" r="0.8">
+      <stop offset="0" stop-color="#0e7490" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#0e7490" stop-opacity="0"/>
+    </radialGradient>
+
+    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#000000" flood-opacity="0.34"/>
+    </filter>
+
+    <clipPath id="screenClip">
+      <rect x="0" y="0" width="720" height="600" rx="14"/>
+    </clipPath>
+
+    <clipPath id="thumbClipLeft">
+      <rect x="80" y="860" width="196" height="122" rx="10"/>
+    </clipPath>
+
+    <clipPath id="thumbClipRight">
+      <rect x="880" y="860" width="196" height="122" rx="10"/>
+    </clipPath>
+
+    <symbol id="ic-overview" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+      <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+      <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+      <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+    </symbol>
+    <symbol id="ic-daily" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="16" rx="2"/>
+      <path d="M16 3v4M8 3v4M3 10h18"/>
+    </symbol>
+    <symbol id="ic-goals" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/>
+      <circle cx="12" cy="12" r="5"/>
+      <circle cx="12" cy="12" r="1.4"/>
+    </symbol>
+    <symbol id="ic-tasks" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="18" height="18" rx="2.5"/>
+      <path d="m8 12 2.7 2.7L16 9"/>
+    </symbol>
+    <symbol id="ic-analytics" viewBox="0 0 24 24">
+      <path d="M3 3v18h18M7 16v-4M12 16V8M17 16v-7"/>
+    </symbol>
+    <symbol id="ic-settings" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>
+    </symbol>
+    <symbol id="ic-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+
+    <!-- Shared /settings UI. Drawn once, reused by both modes. -->
+    <g id="settingsUi">
+      <!-- Sidebar divider -->
+      <line x1="178" y1="0" x2="178" y2="600" stroke="#d2d5d3"/>
+
+      <!-- Brand -->
+      <rect x="24" y="26" width="16" height="16" rx="3" fill="#172126" opacity="0.18"/>
+      <rect x="22" y="24" width="16" height="16" rx="3" fill="#0e7490"/>
+      <text x="46" y="38" font-size="20" font-weight="800" letter-spacing="-0.6" fill="#172126">Flowstate</text>
+
+      <!-- Nav -->
+      <g font-size="12.5" fill="#33424a">
+        <g>
+          <use href="#ic-overview" x="27" y="91" width="14" height="14" color="#6d7a81" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="48" y="102">Overview</text>
+        </g>
+        <g>
+          <use href="#ic-daily" x="27" y="130" width="14" height="14" color="#6d7a81" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="48" y="141">Daily plan</text>
+        </g>
+        <g>
+          <use href="#ic-goals" x="27" y="169" width="14" height="14" color="#6d7a81" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="48" y="180">Goals</text>
+        </g>
+        <g>
+          <use href="#ic-tasks" x="27" y="208" width="14" height="14" color="#6d7a81" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="48" y="219">Tasks</text>
+        </g>
+        <g>
+          <use href="#ic-analytics" x="27" y="247" width="14" height="14" color="#6d7a81" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="48" y="258">Analytics</text>
+        </g>
+        <g>
+          <rect x="12" y="283" width="154" height="36" rx="6" fill="#d2ebef"/>
+          <use href="#ic-settings" x="27" y="294" width="14" height="14" color="#0e7490" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="48" y="306" font-weight="600" fill="#172126">Settings</text>
+        </g>
+      </g>
+
+      <!-- New actions -->
+      <line x1="24" y1="332" x2="154" y2="332" stroke="#d2d5d3"/>
+      <text x="32" y="354" font-family="'JetBrains Mono', Consolas, monospace" font-size="10" letter-spacing="0.4" fill="#6b7780">New</text>
+      <use href="#ic-plus" x="28" y="367" width="12" height="12" color="#556269" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <text x="46" y="377" font-size="11.5" fill="#33424a">New goal</text>
+      <use href="#ic-plus" x="28" y="401" width="12" height="12" color="#556269" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <text x="46" y="411" font-size="11.5" fill="#33424a">New task</text>
+
+      <!-- Account -->
+      <line x1="24" y1="470" x2="154" y2="470" stroke="#d2d5d3"/>
+      <circle cx="38" cy="504" r="14" fill="#172126"/>
+      <text x="38" y="508" text-anchor="middle" font-size="9.5" font-weight="600" fill="#f2f3f1">DA</text>
+      <text x="60" y="500" font-size="11.5" font-weight="600" fill="#172126">Dana Reyes</text>
+      <text x="60" y="516" font-size="10.5" fill="#556269">dana@flowstate.app</text>
+      <text x="24" y="556" font-size="11" fill="#33424a">Sign out</text>
+
+      <!-- Main page head -->
+      <text x="204" y="58" font-size="31" font-weight="800" letter-spacing="-1" fill="#172126">Settings</text>
+      <text x="204" y="82" font-size="12" fill="#33424a">Account details and appearance preferences.</text>
+      <line x1="204" y1="103" x2="694" y2="103" stroke="#cbced1"/>
+
+      <!-- Account panel -->
+      <rect x="204" y="125" width="262" height="186" rx="10" fill="#e7e2d6" stroke="#d1d5d2"/>
+      <text x="220" y="157" font-size="19" font-weight="800" letter-spacing="-0.4" fill="#172126">Account</text>
+      <text x="220" y="190" font-size="11.5" fill="#556269">Name</text>
+      <text x="284" y="190" font-size="11.5" fill="#172126">Dana Reyes</text>
+      <line x1="220" y1="202" x2="450" y2="202" stroke="#d5d8d5"/>
+      <text x="220" y="224" font-size="11.5" fill="#556269">Email</text>
+      <text x="284" y="224" font-size="11.5" fill="#172126">dana@flowstate.app</text>
+      <line x1="220" y1="235" x2="450" y2="235" stroke="#d5d8d5"/>
+      <text x="224" y="269" font-size="11.5" fill="#33424a">Back to overview</text>
+
+      <!-- Appearance panel -->
+      <rect x="480" y="125" width="214" height="210" rx="10" fill="#e7e2d6" stroke="#d1d5d2"/>
+      <text x="496" y="157" font-size="19" font-weight="800" letter-spacing="-0.4" fill="#172126">Appearance</text>
+
+      <text x="496" y="180" font-size="10.5" fill="#556269">Theme choice is saved on</text>
+      <text x="496" y="193" font-size="10.5" fill="#556269">this device.</text>
+      <rect x="496" y="203" width="88" height="32" rx="6" fill="#0e7490"/>
+      <text x="540" y="223" text-anchor="middle" font-size="11.5" font-weight="600" fill="#f2f8f9">Light</text>
+      <rect x="590" y="203" width="88" height="32" rx="6" fill="#ffffff" fill-opacity="0.35" stroke="#c8ccc9"/>
+      <text x="634" y="223" text-anchor="middle" font-size="11.5" font-weight="600" fill="#172126">Dark</text>
+
+      <text x="496" y="259" font-size="10.5" fill="#556269">Background texture choice</text>
+      <text x="496" y="272" font-size="10.5" fill="#556269">is saved on this device.</text>
+      <!-- Texture buttons drawn per screen so the selected option matches the mode. -->
+    </g>
   </defs>
-  <rect width="840" height="420" fill="#ffffff"/>
-  <rect x="20" y="20" width="390" height="380" rx="12" fill="#fafaf8" stroke="#d9d9d4"/>
-  <rect x="430" y="20" width="390" height="380" rx="12" fill="#ffffff" stroke="#d9d9d4"/>
-  <rect x="30" y="30" width="370" height="360" rx="8" filter="url(#paperTexture)"/>
-  <rect x="440" y="30" width="370" height="360" rx="8" fill="#ffffff"/>
-  <text x="215" y="70" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#333">Textured</text>
-  <text x="625" y="70" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#333">Plain</text>
-  <rect x="50" y="90" width="90" height="28" rx="14" fill="#d9d9d4"/>
-  <rect x="70" y="100" width="50" height="8" rx="4" fill="#ffffff"/>
-  <rect x="470" y="90" width="90" height="28" rx="14" fill="#d9d9d4"/>
-  <rect x="490" y="100" width="50" height="8" rx="4" fill="#ffffff"/>
+
+  <!-- Board -->
+  <rect width="1680" height="1080" fill="#11171b"/>
+  <rect width="1680" height="1080" fill="url(#boardGlow)"/>
+
+  <!-- Header -->
+  <text x="56" y="72" font-size="11.5" font-weight="600" letter-spacing="2.4" fill="#63d5e7">FLOWSTATE / SETTINGS · APPEARANCE</text>
+  <text x="56" y="122" font-size="44" font-weight="800" letter-spacing="-1.5" fill="#f4f7f6">Textured vs Plain</text>
+  <text x="56" y="152" font-size="15" fill="#9eacb2">The real /settings page at 1×, using the shipped app-shell colors. Detail swatches are zoomed 3×.</text>
+
+  <g font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" text-anchor="end" fill="#8fa0a7">
+    <text x="1624" y="78">app shell <tspan fill="#dbe6e9">#f2f3f1</tspan></text>
+    <text x="1624" y="100">grain <tspan fill="#dbe6e9">#172126 @ 0.14 alpha</tspan></text>
+    <text x="1624" y="122">tile <tspan fill="#dbe6e9">140px · baseFrequency 0.8</tspan></text>
+  </g>
+
+  <!-- Card frames -->
+  <rect x="56" y="184" width="768" height="826" rx="22" fill="#1a2328" stroke="#2d3a40" filter="url(#cardShadow)"/>
+  <rect x="856" y="184" width="768" height="826" rx="22" fill="#1a2328" stroke="#2d3a40" filter="url(#cardShadow)"/>
+
+  <!-- Card labels -->
+  <circle cx="84" cy="214" r="5" fill="#25c1d6"/>
+  <text x="98" y="220" font-size="18" font-weight="600" fill="#f1f5f4">Textured</text>
+  <rect x="612" y="198" width="188" height="26" rx="13" fill="#111a1e" stroke="#2b3a40"/>
+  <text x="706" y="215" text-anchor="middle" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" fill="#8fb8c0">data-bg-texture="textured"</text>
+
+  <circle cx="884" cy="214" r="5" fill="#7c8a90"/>
+  <text x="898" y="220" font-size="18" font-weight="600" fill="#f1f5f4">Plain</text>
+  <rect x="1412" y="198" width="188" height="26" rx="13" fill="#111a1e" stroke="#2b3a40"/>
+  <text x="1506" y="215" text-anchor="middle" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" fill="#8fb8c0">data-bg-texture="plain"</text>
+
+  <!-- LEFT: Textured screen -->
+  <g transform="translate(80 242)">
+    <g clip-path="url(#screenClip)">
+      <rect width="720" height="600" fill="url(#paperTile)"/>
+      <use href="#settingsUi"/>
+      <rect x="496" y="282" width="88" height="32" rx="6" fill="#0e7490"/>
+      <text x="540" y="302" text-anchor="middle" font-size="11.5" font-weight="600" fill="#f2f8f9">Textured</text>
+      <rect x="590" y="282" width="88" height="32" rx="6" fill="#ffffff" fill-opacity="0.35" stroke="#c8ccc9"/>
+      <text x="634" y="302" text-anchor="middle" font-size="11.5" font-weight="600" fill="#172126">Plain</text>
+    </g>
+    <rect x="0" y="0" width="720" height="600" rx="14" fill="none" stroke="#cfd3d1"/>
+  </g>
+
+  <!-- RIGHT: Plain screen -->
+  <g transform="translate(880 242)">
+    <g clip-path="url(#screenClip)">
+      <rect width="720" height="600" fill="#f2f3f1"/>
+      <use href="#settingsUi"/>
+      <rect x="496" y="282" width="88" height="32" rx="6" fill="#ffffff" fill-opacity="0.35" stroke="#c8ccc9"/>
+      <text x="540" y="302" text-anchor="middle" font-size="11.5" font-weight="600" fill="#172126">Textured</text>
+      <rect x="590" y="282" width="88" height="32" rx="6" fill="#0e7490"/>
+      <text x="634" y="302" text-anchor="middle" font-size="11.5" font-weight="600" fill="#f2f8f9">Plain</text>
+    </g>
+    <rect x="0" y="0" width="720" height="600" rx="14" fill="none" stroke="#cfd3d1"/>
+  </g>
+
+  <!-- LEFT detail -->
+  <g clip-path="url(#thumbClipLeft)">
+    <rect x="80" y="860" width="196" height="122" fill="url(#paperTileZoom)"/>
+  </g>
+  <rect x="80" y="860" width="196" height="122" rx="10" fill="none" stroke="#38464c"/>
+  <rect x="90" y="870" width="32" height="20" rx="5" fill="#11171b" fill-opacity="0.72"/>
+  <text x="106" y="884" text-anchor="middle" font-family="'JetBrains Mono', Consolas, monospace" font-size="10" fill="#9be8f3">3×</text>
+
+  <text x="294" y="876" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" letter-spacing="1.4" fill="#63d5e7">DETAIL · 3× ZOOM</text>
+  <text x="294" y="904" font-size="18" font-weight="600" fill="#f2f6f5">140px fractal-noise tile</text>
+  <text x="294" y="928" font-size="12" fill="#bac7cb">feTurbulence fractalNoise · baseFrequency 0.8 · 2 octaves</text>
+  <text x="294" y="946" font-size="12" fill="#bac7cb">Grain #172126 at 0.14 alpha over the #f2f3f1 app shell.</text>
+
+  <!-- RIGHT detail -->
+  <g clip-path="url(#thumbClipRight)">
+    <rect x="880" y="860" width="196" height="122" fill="#f2f3f1"/>
+  </g>
+  <rect x="880" y="860" width="196" height="122" rx="10" fill="none" stroke="#38464c"/>
+  <rect x="890" y="870" width="32" height="20" rx="5" fill="#11171b" fill-opacity="0.72"/>
+  <text x="906" y="884" text-anchor="middle" font-family="'JetBrains Mono', Consolas, monospace" font-size="10" fill="#dbe6e9">3×</text>
+  <text x="978" y="925" text-anchor="middle" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" fill="#7d898f">no background image</text>
+
+  <text x="1094" y="876" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" letter-spacing="1.4" fill="#63d5e7">DETAIL · 3× ZOOM</text>
+  <text x="1094" y="904" font-size="18" font-weight="600" fill="#f2f6f5">Plain #f2f3f1 surface</text>
+  <text x="1094" y="928" font-size="12" fill="#bac7cb">html[data-bg='plain'] sets --paper-texture to none</text>
+  <text x="1094" y="946" font-size="12" fill="#bac7cb">No background image remains. Same shell color, zero grain.</text>
 </svg>
