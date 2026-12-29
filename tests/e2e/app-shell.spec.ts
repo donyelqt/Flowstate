@@ -242,3 +242,17 @@ test('marks a nested goal route as current', async ({ page }) => {
     'page',
   );
 });
+
+test('opens the command palette with cmd+k and jumps to a page', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try demo' }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible();
+
+  await page.getByRole('combobox', { name: 'Search commands' }).fill('analytics');
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(/\/analytics$/);
+});

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { signOut } from '@/auth/client';
+import { CommandPalette } from '@/components/CommandPalette';
 import { SidebarIcon, type SidebarIconName } from '@/components/SidebarIcon';
 
 type NavItem = {
@@ -39,6 +40,7 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
 
   useEffect(() => {
     setOpen(false);
@@ -49,6 +51,36 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
       closeRef.current?.focus();
     }
   }, [open]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setCommandOpen((value) => !value);
+        return;
+      }
+
+      if (event.key === 'Escape' && commandOpen) {
+        setCommandOpen(false);
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [commandOpen]);
+
+  useEffect(() => {
+    if (commandOpen) {
+      document.body.style.overflow = 'hidden';
+    }
+
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [commandOpen]);
 
   useEffect(() => {
     if (!open) {
@@ -218,6 +250,8 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
           onClick={() => closeMenu(true)}
         />
       ) : null}
+
+      <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
 
       <div className="app-content">
         <div className="app-mobile-bar">
