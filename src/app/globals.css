@@ -390,15 +390,22 @@ table.sr-only {
 .nav-link {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   color: var(--color-ink-2);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   text-decoration: none;
+  transition:
+    color var(--dur-short) var(--ease-out),
+    transform var(--dur-short) var(--ease-out);
 }
 
 .nav-link:hover {
   color: var(--color-accent);
+}
+
+.nav-link:active {
+  transform: translateY(1px);
 }
 
 .nav-link[aria-current='page'] {
@@ -440,10 +447,17 @@ table.sr-only {
   background: transparent;
   color: var(--color-ink-2);
   font-size: var(--text-sm);
+  transition:
+    color var(--dur-short) var(--ease-out),
+    transform var(--dur-short) var(--ease-out);
 }
 
 .nav-signout:hover {
   color: var(--color-accent);
+}
+
+.nav-signout:active {
+  transform: translateY(1px);
 }
 
 .nav-auth-error {
@@ -521,16 +535,23 @@ table.sr-only {
 .app-topbar-nav-list a {
   display: inline-flex;
   align-items: center;
-  min-height: 34px;
+  min-height: 44px;
   color: var(--color-ink-2);
   font-size: 22px;
   font-weight: var(--weight-medium);
   letter-spacing: -0.015em;
   text-decoration: none;
+  transition:
+    color var(--dur-short) var(--ease-out),
+    transform var(--dur-short) var(--ease-out);
 }
 
 .app-topbar-nav-list a:hover {
   color: var(--color-ink);
+}
+
+.app-topbar-nav-list a:active {
+  transform: translateY(1px);
 }
 
 .app-topbar-nav-list a.is-current {
@@ -592,10 +613,17 @@ table.sr-only {
   background: transparent;
   color: var(--color-ink-2);
   font-size: 13px;
+  transition:
+    color var(--dur-short) var(--ease-out),
+    transform var(--dur-short) var(--ease-out);
 }
 
 .app-signout:hover {
   color: var(--color-accent);
+}
+
+.app-signout:active {
+  transform: translateY(1px);
 }
 
 .app-topbar-error {
