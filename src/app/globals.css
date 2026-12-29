@@ -130,6 +130,12 @@ html[data-theme='dark'] {
   --color-focus: oklch(68% 0.1 200);
 }
 
+html[data-bg='plain'] {
+  --paper-texture: none;
+  --paper-texture-quiet: none;
+  --landing-paper-texture: none;
+}
+
 *,
 *::before,
 *::after {
