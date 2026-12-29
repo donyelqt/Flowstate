@@ -121,6 +121,16 @@ describe('validateSignUp', () => {
 
     expect(result.success).toBe(true);
   });
+
+  it('reports a null sign-up input without field errors', () => {
+    const result = validateSignUp(null);
+
+    expect(result).toEqual({
+      success: false,
+      firstField: null,
+      errors: {},
+    });
+  });
 });
 
 describe('validateSignIn', () => {
@@ -169,6 +179,16 @@ describe('validateSignIn', () => {
         email: `Keep your email under ${EMAIL_MAX_LENGTH} characters.`,
         password: `Keep your password under ${PASSWORD_MAX_LENGTH} characters.`,
       },
+    });
+  });
+
+  it('reports a null sign-in input without field errors', () => {
+    const result = validateSignIn(null);
+
+    expect(result).toEqual({
+      success: false,
+      firstField: null,
+      errors: {},
     });
   });
 });
