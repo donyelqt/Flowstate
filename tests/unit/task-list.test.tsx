@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react';
+
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +16,7 @@ vi.mock('@/server/actions/tasks', () => ({
 }));
 
 import { TaskList } from '@/components/TaskList';
+import { ToastProvider } from '@/components/Toaster';
 import type { Task } from '@/server/db/schema';
 
 const GOAL_ID = '11111111-1111-4111-8111-111111111111';
@@ -34,13 +37,17 @@ function makeTask(overrides: Partial<Task> = {}): Task {
   };
 }
 
+function renderWithToasts(ui: ReactElement) {
+  return render(ui, { wrapper: ToastProvider });
+}
+
 describe('TaskList', () => {
   beforeEach(() => {
     toggleTaskCompleteActionMock.mockReset();
   });
 
   it('renders task priority, due date, status, and description', () => {
-    render(
+    renderWithToasts(
       <TaskList
         initialTasks={[
           makeTask(),
@@ -68,7 +75,7 @@ describe('TaskList', () => {
   });
 
   it('renders default and custom empty states', () => {
-    const { unmount } = render(<TaskList initialTasks={[]} />);
+    const { unmount } = renderWithToasts(<TaskList initialTasks={[]} />);
     expect(screen.getByRole('heading', { name: 'No tasks yet.' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Create a task' })).toHaveAttribute(
       'href',
@@ -76,7 +83,7 @@ describe('TaskList', () => {
     );
     unmount();
 
-    render(
+    renderWithToasts(
       <TaskList
         initialTasks={[]}
         emptyTitle="Your day is clear."
@@ -99,7 +106,7 @@ describe('TaskList', () => {
       ok: true,
       data: makeTask({ isComplete: true }),
     });
-    render(<TaskList initialTasks={[makeTask()]} />);
+    renderWithToasts(<TaskList initialTasks={[makeTask()]} />);
 
     const checkbox = screen.getByRole('checkbox', { name: 'Draft spec' });
     await user.click(checkbox);
@@ -117,7 +124,7 @@ describe('TaskList', () => {
   });
 
   it('updates the task list when initialTasks prop changes', () => {
-    const { rerender } = render(
+    const { rerender } = renderWithToasts(
       <TaskList
         initialTasks={[
           makeTask(),
@@ -148,7 +155,7 @@ describe('TaskList', () => {
     expect(screen.getByText('Archive notes')).toBeVisible();
   });
 
-  it('shows API and network errors without changing the task row', async () => {
+  it('shows API and network errors as toasts without changing the task row', async () => {
     const user = userEvent.setup();
     toggleTaskCompleteActionMock
       .mockResolvedValueOnce({
@@ -156,18 +163,22 @@ describe('TaskList', () => {
         error: { code: 'DATABASE_ERROR', message: 'Could not update task right now.' },
       })
       .mockRejectedValueOnce(new Error('network down'));
-    render(<TaskList initialTasks={[makeTask()]} />);
+    renderWithToasts(<TaskList initialTasks={[makeTask()]} />);
 
     const checkbox = screen.getByRole('checkbox', { name: 'Draft spec' });
     await user.click(checkbox);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not update task right now.');
+    const firstError = await screen.findByRole('alert');
+    expect(firstError).toHaveClass('toast-error');
+    expect(firstError).toHaveTextContent('Could not update task right now.');
     expect(checkbox).not.toBeChecked();
     expect(checkbox).toBeEnabled();
 
+    await user.click(screen.getByRole('button', { name: 'Dismiss notification' }));
     await user.click(checkbox);
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('Could not update task. Try again.');
-    });
+
+    const secondError = await screen.findByRole('alert');
+    expect(secondError).toHaveTextContent('Could not update task. Try again.');
     expect(checkbox).not.toBeChecked();
+    expect(screen.queryByRole('alert')).toBe(secondError);
   });
 });
