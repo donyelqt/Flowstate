@@ -10,5 +10,4 @@
 
 Build order: identity → goals → tasks → analytics → focus.
 
-MVP scope: identity, goals, tasks, analytics.
-Non-MVP: focus.
+MVP scope: identity, goals, tasks, analytics, focus.
