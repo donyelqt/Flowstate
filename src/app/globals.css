@@ -1661,6 +1661,136 @@ table.sr-only {
   color: var(--color-muted);
 }
 
+/* Focus */
+
+.focus-panel {
+  margin-top: var(--space-xl);
+}
+
+.focus-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.focus-head h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.focus-status {
+  margin-top: var(--space-xs);
+  color: var(--color-ink-2);
+}
+
+.focus-timer {
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-outlier);
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.focus-form {
+  display: grid;
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+}
+
+.focus-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-sm);
+  align-items: end;
+}
+
+.focus-form .form-error {
+  margin: 0;
+}
+
+.focus-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+  align-items: start;
+  margin-top: var(--space-xl);
+}
+
+.focus-columns > .panel + .panel {
+  margin-top: 0;
+}
+
+.focus-session-list,
+.focus-tracked-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.focus-session-row,
+.focus-tracked-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-top: var(--rule-hair) solid var(--color-rule-2);
+}
+
+.focus-session-row:first-child,
+.focus-tracked-row:first-child {
+  border-top: 0;
+}
+
+.focus-session-task,
+.focus-tracked-task {
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.focus-session-time {
+  margin-top: var(--space-2xs);
+  color: var(--color-muted);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+}
+
+.focus-session-duration,
+.focus-tracked-duration {
+  flex: 0 0 auto;
+  color: var(--color-ink-2);
+  font-family: var(--font-outlier);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.focus-empty-copy {
+  color: var(--color-muted);
+}
+
+.focus-total {
+  margin-top: var(--space-md);
+  padding-top: var(--space-sm);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 56rem) {
+  .focus-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .focus-controls {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Analytics */
 
 .section-title {
