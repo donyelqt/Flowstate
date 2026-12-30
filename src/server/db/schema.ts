@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   date,
@@ -135,6 +136,29 @@ export const tasks = pgTable(
   ],
 );
 
+export const focusSessions = pgTable(
+  'focus_sessions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    taskId: uuid('task_id')
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+    startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('focus_sessions_user_started_at_idx').on(table.userId, table.startedAt),
+    index('focus_sessions_task_started_at_idx').on(table.taskId, table.startedAt),
+    uniqueIndex('focus_sessions_one_running_per_user_idx')
+      .on(table.userId)
+      .where(sql`${table.endedAt} is null`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Session = typeof sessions.$inferSelect;
@@ -146,5 +170,7 @@ export type Milestone = typeof milestones.$inferSelect;
 export type NewMilestone = typeof milestones.$inferInsert;
 export type Task = typeof tasks.$inferSelect;
 export type NewTask = typeof tasks.$inferInsert;
+export type FocusSession = typeof focusSessions.$inferSelect;
+export type NewFocusSession = typeof focusSessions.$inferInsert;
 export type GoalStatus = (typeof goalStatusEnum.enumValues)[number];
 export type TaskPriority = (typeof taskPriorityEnum.enumValues)[number];
