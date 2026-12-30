@@ -19,6 +19,8 @@ export const config = {
     '/tasks/:path*',
     '/daily',
     '/daily/:path*',
+    '/focus',
+    '/focus/:path*',
     '/analytics',
     '/analytics/:path*',
   ],
