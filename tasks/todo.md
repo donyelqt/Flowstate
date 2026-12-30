@@ -310,14 +310,14 @@
 ## Task 23: Add focus session schema, FocusModule contract, and Drizzle adapter
 **Description:** Add focusSessions table with id, userId, taskId, startedAt, endedAt, createdAt, foreign keys to users and tasks, list indexes, and a partial unique index for one running session per user. Export FocusSession and NewFocusSession. Add FocusModule and FocusSessionQuery to src/lib/domain.ts. Add pure focus validation and duration utilities. Implement the Drizzle adapter with ownership checks, one running session conflict, stop-once enforcement, and paginated list.
 **Acceptance criteria:**
-- [ ] Migration creates focus_sessions with foreign keys and the one-running-session-per-user index.
-- [ ] Starting a session requires a task owned by the user and returns NOT_FOUND otherwise.
-- [ ] Starting while a session runs returns CONFLICT.
-- [ ] Stopping sets endedAt once; stopping a completed session returns CONFLICT.
-- [ ] listFocusSessions filters by taskId and paginates with shared limits.
+- [x] Migration creates focus_sessions with foreign keys and the one-running-session-per-user index.
+- [x] Starting a session requires a task owned by the user and returns NOT_FOUND otherwise.
+- [x] Starting while a session runs returns CONFLICT.
+- [x] Stopping sets endedAt once; stopping a completed session returns CONFLICT.
+- [x] listFocusSessions filters by taskId and paginates with shared limits.
 **Verification:**
-- [ ] Unit tests for focus utilities and adapter with fake database.
-- [ ] Migration SQL inspected.
+- [x] Unit tests for focus utilities and adapter with fake database.
+- [x] Migration SQL inspected.
 **Dependencies:** Tasks 2, 10, 17
 **Files likely touched:**
 - `src/server/db/schema.ts`
@@ -330,12 +330,12 @@
 ## Task 24: Add focus session server actions with boundary validation
 **Description:** Add startFocusSessionAction, stopFocusSessionAction, getActiveFocusSessionAction, and listFocusSessionsAction. Require a signed-in user, validate unknown input with zod, return ActionResult, and revalidate affected routes.
 **Acceptance criteria:**
-- [ ] Unauthenticated calls return UNAUTHENTICATED.
-- [ ] Invalid start or stop input returns VALIDATION_ERROR with fieldErrors.
-- [ ] Start and stop return the updated session; active returns null when no session runs.
-- [ ] List returns Page<FocusSession>.
+- [x] Unauthenticated calls return UNAUTHENTICATED.
+- [x] Invalid start or stop input returns VALIDATION_ERROR with fieldErrors.
+- [x] Start and stop return the updated session; active returns null when no session runs.
+- [x] List returns Page<FocusSession>.
 **Verification:**
-- [ ] Unit tests for actions with fake adapter.
+- [x] Unit tests for actions with fake adapter.
 **Dependencies:** Tasks 23, 19
 **Files likely touched:**
 - `src/server/actions/focus.ts`
@@ -344,13 +344,13 @@
 ## Task 25: Build focus timer page with task picker, active session restore, tracked time, and navigation
 **Description:** Build auth-gated /focus page with task picker, start and stop controls, elapsed time computed from server startedAt, active session restore after reload, session history, per-task tracked time, and sidebar navigation entry. Follow Studio Wall design rules.
 **Acceptance criteria:**
-- [ ] /focus redirects unauthenticated users to /sign-in.
-- [ ] Starting a session shows a running timer; stopping ends it.
-- [ ] Reload restores the active session from stored startedAt.
-- [ ] Completed sessions show durations and tracked time per task.
-- [ ] Navigation includes Focus on desktop and mobile.
+- [x] /focus redirects unauthenticated users to /sign-in.
+- [x] Starting a session shows a running timer; stopping ends it.
+- [x] Reload restores the active session from stored startedAt.
+- [x] Completed sessions show durations and tracked time per task.
+- [x] Navigation includes Focus on desktop and mobile.
 **Verification:**
-- [ ] Component tests and e2e test for start, reload restore, stop, and tracked time.
+- [x] Component tests and e2e test for start, reload restore, stop, and tracked time.
 **Dependencies:** Tasks 24, 6
 **Files likely touched:**
 - `src/app/(protected)/focus/page.tsx`
@@ -362,14 +362,14 @@
 ## Task 26: Cover focus session rules, ownership, and timer flow with unit and e2e tests
 **Description:** Add deterministic unit tests for duration math, validation, and adapter rules with fixed timestamps. Add a real-database check for the one-running-session index. Add e2e coverage for timer start, reload restore, stop, ownership rejection, and per-task tracked time.
 **Acceptance criteria:**
-- [ ] Fixed-timestamp tests cover zero, negative, and multi-hour durations.
-- [ ] Concurrent start attempts leave one running session.
-- [ ] Cross-user task and session access fails with NOT_FOUND.
-- [ ] E2E covers start, reload restore, stop, and tracked time.
-- [ ] Coverage stays above thresholds.
+- [x] Fixed-timestamp tests cover zero, negative, and multi-hour durations.
+- [x] Concurrent start attempts leave one running session.
+- [x] Cross-user task and session access fails with NOT_FOUND.
+- [x] E2E covers start, reload restore, stop, and tracked time.
+- [x] Coverage stays above thresholds.
 **Verification:**
-- [ ] `npm test -- --coverage`
-- [ ] Targeted Playwright focus spec
+- [x] `npm test -- --coverage`
+- [x] Targeted Playwright focus spec
 **Dependencies:** Tasks 23, 24, 25
 **Files likely touched:**
 - `tests/unit/focus-utils.test.ts`
