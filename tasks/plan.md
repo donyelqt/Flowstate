@@ -1,13 +1,14 @@
 # Implementation Plan: Flowstate
 
 ## Overview
-Build Flowstate MVP: auth, goals, milestones, tasks, daily plan, dashboard analytics.
+Build Flowstate MVP: auth, goals, milestones, tasks, daily plan, dashboard analytics, focus sessions, time tracking.
 
 ## Architecture Decisions
 - Next.js App Router with React Server Components for pages and client components for interactive forms.
 - Better Auth with Supabase Postgres and Drizzle ORM.
 - Tailwind CSS with shadcn/ui and Recharts.
 - Dark-first minimal editorial design.
+- Focus sessions store server timestamps, belong to one user and one task, and allow at most one running session per user.
 
 ## Task List
 
@@ -93,6 +94,19 @@ Build Flowstate MVP: auth, goals, milestones, tasks, daily plan, dashboard analy
 - [x] Demo sign-in enters seeded account.
 - [x] Demo data resets on schedule.
 
+### Phase 10: Focus
+- [ ] Task 23: Add focus session schema, FocusModule contract, and Drizzle adapter.
+- [ ] Task 24: Add focus session server actions with boundary validation.
+- [ ] Task 25: Build focus timer page with task picker, active session restore, tracked time, and navigation.
+- [ ] Task 26: Cover focus session rules, ownership, and timer flow with unit and e2e tests.
+
+### Checkpoint: Focus
+- [ ] Focus session starts and stops against an owned task.
+- [ ] Only one active focus session exists per user.
+- [ ] Completed session durations roll up as tracked time.
+- [ ] Focus route is auth-gated and reachable from navigation.
+- [ ] Focus unit and e2e tests pass.
+
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |
 |---|---|---|
@@ -100,6 +114,8 @@ Build Flowstate MVP: auth, goals, milestones, tasks, daily plan, dashboard analy
 | Date filtering wrong | High | Unit test daily plan with fixed dates. |
 | Schema drift | High | Generate migrations from Drizzle schema. |
 | Missing error states | Medium | Add error handling to forms and lists. |
+| Timer drift or stale active session | Medium | Store startedAt and endedAt on the server; restore active session from database. |
+| Concurrent starts create two running sessions | Medium | Partial unique index on running session per user; map conflict to CONFLICT. |
 
 ## Open Questions
 None.
