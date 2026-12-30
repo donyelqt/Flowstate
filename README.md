@@ -1,6 +1,6 @@
 # Flowstate
 
-Flowstate is a personal execution system. Users create goals, add milestones, create tasks, plan daily work, track completion, and view basic analytics. MVP excludes focus timer and session tracking.
+Flowstate is a personal execution system. Users create goals, add milestones, create tasks, plan daily work, track completion, and view basic analytics. MVP includes focus timer and session tracking.
 
 ## Quick Start
 
