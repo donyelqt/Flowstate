@@ -2,7 +2,7 @@
 
 ## Objective
 
-Build Flowstate as a personal execution system. Users create goals, add milestones, create tasks, plan daily work, track completion, and view basic analytics. MVP excludes focus timer and session tracking.
+Build Flowstate as a personal execution system. Users create goals, add milestones, create tasks, plan daily work, track completion, view basic analytics, and run focus sessions against tasks. MVP includes focus timer, sessions, and time tracking.
 
 ## Architecture
 
@@ -18,12 +18,17 @@ users: id, email, name, createdAt.
 goals: id, title, description, deadline, status, createdAt.
 milestones: id, goalId, title, order, isComplete.
 tasks: id, goalId (required), milestoneId (optional), title, description, priority, dueDate, isComplete, createdAt.
+focusSessions: id, userId (required), taskId (required), startedAt, endedAt (optional), createdAt.
 
 Domain rules:
 A task must have a goalId.
 A task may have a milestoneId only if that milestone belongs to the same goal.
 A task is in the daily plan if dueDate is set and dueDate <= today and not completed.
 Completion rate is completed tasks divided by total tasks in the selected period.
+A focus session belongs to one user and one task owned by that user.
+A user has at most one running focus session; a session is running while endedAt is null.
+Stopping a session sets endedAt once, and endedAt must be later than startedAt.
+Time tracked for a task is the sum of its completed focus session durations.
 
 List surfaces are paginated with limit and offset. Default limit is 20. Max limit is 100.
 
@@ -36,7 +41,7 @@ Server actions accept unknown input, validate it with zod at the boundary, and r
 `DomainErrorShape` contains a `DomainErrorCode`, a user-safe `message`, and optional `fieldErrors` keyed by field name. Codes are `UNAUTHENTICATED`, `FORBIDDEN`, `VALIDATION_ERROR`, `NOT_FOUND`, `INVALID_RELATION`, `CONFLICT`, `CONFIGURATION_ERROR`, and `DATABASE_ERROR`. `DomainError` carries the same shape and exposes `toJSON()`; unexpected errors map to `DATABASE_ERROR` with the action fallback message.
 
 Build order:
-identity → goals → tasks → analytics.
+identity → goals → tasks → analytics → focus.
 
 Domain module interfaces:
 Every module takes an explicit userId and enforces ownership. Module input is unknown at the boundary and is validated with zod before use. List results use Page<T> with items, total, limit, and offset. PageQuery accepts optional limit and offset; defaults are 20 and 0, limit is capped at 100, and negative offsets clamp to 0.
@@ -66,11 +71,18 @@ DailyPlanModule:
 
 - buildDailyPlan(userId: string, today: string, query?: PageQuery): Promise<Page<Task>>
 
+FocusModule:
+
+- startFocusSession(userId: string, input: unknown): Promise<FocusSession>
+- stopFocusSession(userId: string, sessionId: string): Promise<FocusSession>
+- getActiveFocusSession(userId: string): Promise<FocusSession | null>
+- listFocusSessions(userId: string, query?: FocusSessionQuery): Promise<Page<FocusSession>>
+
 Analytics read:
 
 - computeDashboardAndTrends(userId: string, today: string): Promise<AnalyticsData>
 
-GoalQuery adds status to PageQuery. TaskQuery adds goalId, milestoneId, and isComplete to PageQuery.
+GoalQuery adds status to PageQuery. TaskQuery adds goalId, milestoneId, and isComplete to PageQuery. FocusSessionQuery adds taskId to PageQuery.
 
 ## Tech Stack
 
@@ -132,6 +144,7 @@ Testing Library for component tests.
 Playwright for end-to-end tests.
 Coverage thresholds: 80 percent lines, 75 percent branches.
 Test locations: tests/unit and tests/e2e.
+Focus session tests use fixed timestamps to assert duration and tracked time deterministically.
 
 ## Boundaries
 
@@ -146,6 +159,8 @@ User can create a goal with milestones.
 User can create tasks under goals or milestones.
 User can view a daily plan with today's tasks.
 User can mark tasks complete.
+User can start and stop a focus session on a task.
+Tracked time equals the sum of completed focus session durations.
 Dashboard shows counts and completion rate.
 Build passes.
 All tests pass.
