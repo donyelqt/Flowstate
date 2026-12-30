@@ -18,6 +18,7 @@ type NavItem = {
 const primaryItems: NavItem[] = [
   { href: '/overview', label: 'Overview', icon: 'overview' },
   { href: '/daily', label: 'Daily plan', icon: 'daily-plan' },
+  { href: '/focus', label: 'Focus', icon: 'focus' },
   { href: '/goals', label: 'Goals', icon: 'goals' },
   { href: '/tasks', label: 'Tasks', icon: 'tasks' },
   { href: '/analytics', label: 'Analytics', icon: 'analytics' },
