@@ -15,6 +15,7 @@ type Command = {
 const commands: Command[] = [
   { href: '/overview', label: 'Overview', icon: 'overview', keywords: 'home dashboard' },
   { href: '/daily', label: 'Daily plan', icon: 'daily-plan', keywords: 'today schedule' },
+  { href: '/focus', label: 'Focus', icon: 'focus', keywords: 'timer session deep work' },
   { href: '/goals', label: 'Goals', icon: 'goals', keywords: 'milestones outcomes' },
   { href: '/tasks', label: 'Tasks', icon: 'tasks', keywords: 'to do checklist' },
   { href: '/analytics', label: 'Analytics', icon: 'analytics', keywords: 'trends completion' },
