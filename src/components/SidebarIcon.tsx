@@ -3,6 +3,7 @@ import type { ReactNode, SVGProps } from 'react';
 export type SidebarIconName =
   | 'overview'
   | 'daily-plan'
+  | 'focus'
   | 'goals'
   | 'tasks'
   | 'analytics'
@@ -32,6 +33,17 @@ const icons: Record<SidebarIconName, ReactNode> = {
         fillRule="evenodd"
         clipRule="evenodd"
         d="M6.2 4.6h11.6A3.4 3.4 0 0 1 21.2 8v9.8a3.4 3.4 0 0 1-3.4 3.4H6.2a3.4 3.4 0 0 1-3.4-3.4V8a3.4 3.4 0 0 1 3.4-3.4Zm1.1 7.8a1.5 1.5 0 0 1 1.5-1.5h6.4a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5H8.8a1.5 1.5 0 0 1-1.5-1.5v-3Z"
+      />
+    </>
+  ),
+  focus: (
+    <>
+      <rect x="9" y="1.8" width="6" height="3" rx="1.5" />
+      <rect x="17.3" y="5.8" width="4.4" height="2.8" rx="1.4" />
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M12 5.4a8.4 8.4 0 1 1 0 16.8 8.4 8.4 0 0 1 0-16.8Zm.95 3.6h-1.9v5.65l4.55 2.7.95-1.6-3.6-2.14V9Z"
       />
     </>
   ),
