@@ -95,17 +95,17 @@ Build Flowstate MVP: auth, goals, milestones, tasks, daily plan, dashboard analy
 - [x] Demo data resets on schedule.
 
 ### Phase 10: Focus
-- [ ] Task 23: Add focus session schema, FocusModule contract, and Drizzle adapter.
-- [ ] Task 24: Add focus session server actions with boundary validation.
-- [ ] Task 25: Build focus timer page with task picker, active session restore, tracked time, and navigation.
-- [ ] Task 26: Cover focus session rules, ownership, and timer flow with unit and e2e tests.
+- [x] Task 23: Add focus session schema, FocusModule contract, and Drizzle adapter.
+- [x] Task 24: Add focus session server actions with boundary validation.
+- [x] Task 25: Build focus timer page with task picker, active session restore, tracked time, and navigation.
+- [x] Task 26: Cover focus session rules, ownership, and timer flow with unit and e2e tests.
 
 ### Checkpoint: Focus
-- [ ] Focus session starts and stops against an owned task.
-- [ ] Only one active focus session exists per user.
-- [ ] Completed session durations roll up as tracked time.
-- [ ] Focus route is auth-gated and reachable from navigation.
-- [ ] Focus unit and e2e tests pass.
+- [x] Focus session starts and stops against an owned task.
+- [x] Only one active focus session exists per user.
+- [x] Completed session durations roll up as tracked time.
+- [x] Focus route is auth-gated and reachable from navigation.
+- [x] Focus unit and e2e tests pass.
 
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |
