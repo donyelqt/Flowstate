@@ -30,7 +30,7 @@ Flowstate keeps one traceable chain from goal to milestone to task to daily plan
 - Auth uses Better Auth email and password. A demo sign-in route creates and signs in a demo account with sample data.
 - Data lives in Supabase Postgres through Drizzle ORM.
 - The app is used on the web at desktop and mobile widths.
-- MVP excludes a focus timer, session tracking, per-task time tracking, notifications, and a native mobile app.
+- MVP includes identity, goals, tasks, analytics, and focus (focus timer, sessions, time tracking). It excludes notifications and a native mobile app.
 - Landing visitors evaluate the product through real product UI, shipped capabilities, and the working demo path.
 
 ## Capabilities and Constraints
