@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { Goal, GoalStatus, Milestone, Task } from '@/server/db/schema';
+import type { FocusSession, Goal, GoalStatus, Milestone, Task } from '@/server/db/schema';
 
 export type DomainErrorCode =
   | 'UNAUTHENTICATED'
@@ -71,6 +71,10 @@ export type TaskQuery = PageQuery & {
   isComplete?: boolean;
 };
 
+export type FocusSessionQuery = PageQuery & {
+  taskId?: string;
+};
+
 export interface GoalModule {
   createGoal(userId: string, input: unknown): Promise<Goal>;
   getGoal(userId: string, goalId: string): Promise<Goal>;
@@ -98,6 +102,13 @@ export interface TaskModule {
 
 export interface DailyPlanModule {
   buildDailyPlan(userId: string, today: string, query?: PageQuery): Promise<Page<Task>>;
+}
+
+export interface FocusModule {
+  startFocusSession(userId: string, input: unknown): Promise<FocusSession>;
+  stopFocusSession(userId: string, sessionId: string): Promise<FocusSession>;
+  getActiveFocusSession(userId: string): Promise<FocusSession | null>;
+  listFocusSessions(userId: string, query?: FocusSessionQuery): Promise<Page<FocusSession>>;
 }
 
 export type DashboardSummary = {
