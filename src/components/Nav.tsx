@@ -12,6 +12,7 @@ const links = [
   { href: '/overview', label: 'Overview' },
   { href: '/goals', label: 'Goals' },
   { href: '/tasks', label: 'Tasks' },
+  { href: '/focus', label: 'Focus' },
   { href: '/analytics', label: 'Analytics' },
 ] as const;
 
