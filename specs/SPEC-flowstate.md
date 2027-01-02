@@ -43,6 +43,8 @@ Server actions accept unknown input, validate it with zod at the boundary, and r
 Build order:
 identity → goals → tasks → analytics → focus.
 
+Post-MVP extension: weekly review.
+
 Domain module interfaces:
 Every module takes an explicit userId and enforces ownership. Module input is unknown at the boundary and is validated with zod before use. List results use Page<T> with items, total, limit, and offset. PageQuery accepts optional limit and offset; defaults are 20 and 0, limit is capped at 100, and negative offsets clamp to 0.
 
@@ -83,6 +85,30 @@ Analytics read:
 - computeDashboardAndTrends(userId: string, today: string): Promise<AnalyticsData>
 
 GoalQuery adds status to PageQuery. TaskQuery adds goalId, milestoneId, and isComplete to PageQuery. FocusSessionQuery adds taskId to PageQuery.
+
+### Weekly review (post-MVP)
+
+A weekly review summarizes one Monday-Sunday UTC week for the signed-in user from existing goals, tasks, and completed focus sessions. It adds no schema.
+
+Week rules:
+
+- A date resolves to the Monday-Sunday UTC week containing it.
+- A `week` query value selects the week containing that date; a missing or invalid value falls back to the current week.
+- Week navigation shifts by exactly seven days.
+- Completed focus sessions count when `startedAt` is inside the selected week and `endedAt` is set.
+- Focus totals are the sum of completed session durations in the week.
+- Tasks due in the week are counted by `dueDate` inside the week.
+- Completion rate is completed due tasks divided by due tasks.
+- Open tasks with a `dueDate` on or before the week end are listed for carryover.
+- Goal rows include only goals with due tasks or completed focus sessions in the week.
+
+Read module:
+
+- `buildWeeklyReview(userId: string, weekStart: string): Promise<WeeklyReview>`
+
+`WeeklyReview` contains `weekStart`, `weekEnd`, `weekLabel`, `focusMs`, `focusSessions`, `dueTasks`, `completedDueTasks`, `completionRate`, `openDueTasks`, and `goals`. Goal rows include goal title, status, focus time, session count, due task counts, and total task completion.
+
+The weekly review route is `/review`. It is auth-gated and reachable from the sidebar and command palette. Focus lock while a session is running blocks navigation to it.
 
 ## Tech Stack
 
@@ -161,6 +187,7 @@ User can view a daily plan with today's tasks.
 User can mark tasks complete.
 User can start and stop a focus session on a task.
 Tracked time equals the sum of completed focus session durations.
+User can review a Monday-Sunday week with due tasks, focus time, goal progress, and open carryover tasks.
 Dashboard shows counts and completion rate.
 Build passes.
 All tests pass.
