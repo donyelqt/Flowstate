@@ -67,6 +67,15 @@ test('starts, restores, stops, and summarizes a focus session', async ({ page })
   await expect(page.getByLabel('Task')).toBeDisabled();
   await expect(timer).not.toHaveText('00:00:00', { timeout: 10_000 });
 
+  await expect(page.getByText('Focus session running')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Goals' })).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Control+K');
+  await expect(page.getByRole('dialog', { name: 'Command palette' })).toHaveCount(0);
+
+  await page.goto('/goals');
+  await expect(page).toHaveURL(/\/focus$/);
+  await expect(page.getByText(`Focusing on ${taskTitle}.`)).toBeVisible();
+
   await page.reload();
   await expect(page).toHaveURL(/\/focus$/);
   await expect(page.getByText(`Focusing on ${taskTitle}.`)).toBeVisible();
@@ -78,6 +87,11 @@ test('starts, restores, stops, and summarizes a focus session', async ({ page })
   await page.getByRole('button', { name: 'Stop focus' }).click();
   await expect(page.getByRole('button', { name: 'Start focus' })).toBeVisible();
   await expect(page.getByRole('timer', { name: 'Elapsed focus time' })).toHaveCount(0);
+  await expect(page.getByText('Focus session running')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Goals' })).not.toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
 
   const sessionRow = page.locator('.focus-session-row').filter({ hasText: taskTitle });
   await expect(sessionRow).toBeVisible();
@@ -92,4 +106,7 @@ test('starts, restores, stops, and summarizes a focus session', async ({ page })
   await expect(page.getByRole('button', { name: 'Start focus' })).toBeVisible();
   await expect(page.locator('.focus-session-row').filter({ hasText: taskTitle })).toBeVisible();
   await expect(page.locator('.focus-tracked-row').filter({ hasText: taskTitle })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Goals' }).click();
+  await expect(page).toHaveURL(/\/goals$/);
 });
