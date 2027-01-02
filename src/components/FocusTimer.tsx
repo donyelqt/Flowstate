@@ -14,11 +14,17 @@ import {
 import { startFocusSessionAction, stopFocusSessionAction } from '@/server/actions/focus';
 import type { FocusSession, Task } from '@/server/db/schema';
 
+const FOCUS_LOCK_EVENT = 'flowstate:focus-lock';
+
 type FocusTimerProps = {
   tasks: Task[];
   initialActiveSession: FocusSession | null;
   initialSessions: FocusSession[];
 };
+
+function broadcastFocusLock(active: boolean): void {
+  window.dispatchEvent(new CustomEvent(FOCUS_LOCK_EVENT, { detail: { active } }));
+}
 
 function formatSessionTimestamp(value: Date): string {
   const date = new Date(value.getTime());
@@ -128,6 +134,7 @@ export function FocusTimer({ tasks, initialActiveSession, initialSessions }: Foc
 
           return current.map((session) => (session.id === result.data.id ? result.data : session));
         });
+        broadcastFocusLock(false);
       } catch {
         setError('Could not stop focus session. Try again.');
       } finally {
@@ -155,6 +162,7 @@ export function FocusTimer({ tasks, initialActiveSession, initialSessions }: Foc
       setActiveSession(result.data);
       setNow(new Date());
       setSessions((current) => current.filter((session) => session.id !== result.data.id));
+      broadcastFocusLock(true);
     } catch {
       setError('Could not start focus session. Try again.');
     } finally {
