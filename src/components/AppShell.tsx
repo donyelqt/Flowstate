@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { signOut } from '@/auth/client';
@@ -26,20 +26,24 @@ const primaryItems: NavItem[] = [
 ];
 
 const SIDEBAR_COLLAPSED_KEY = 'flowstate-sidebar-collapsed';
+const FOCUS_LOCK_EVENT = 'flowstate:focus-lock';
 
 type AppShellProps = {
   children: ReactNode;
   userName: string;
   userEmail: string;
+  focusLocked?: boolean;
 };
 
 function isCurrent(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppShell({ children, userName, userEmail }: AppShellProps) {
+export function AppShell({ children, userName, userEmail, focusLocked = false }: AppShellProps) {
+  const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [locked, setLocked] = useState(focusLocked);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -53,6 +57,93 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    setLocked(focusLocked);
+  }, [focusLocked]);
+
+  useEffect(() => {
+    const onFocusLock = (event: Event) => {
+      if (!(event instanceof CustomEvent)) {
+        return;
+      }
+
+      const detail: unknown = event.detail;
+
+      if (typeof detail !== 'object' || detail === null || !('active' in detail)) {
+        return;
+      }
+
+      const active = (detail as { active?: unknown }).active;
+
+      if (typeof active === 'boolean') {
+        setLocked(active);
+      }
+    };
+
+    window.addEventListener(FOCUS_LOCK_EVENT, onFocusLock);
+
+    return () => {
+      window.removeEventListener(FOCUS_LOCK_EVENT, onFocusLock);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (locked && pathname !== '/focus') {
+      router.replace('/focus');
+    }
+  }, [locked, pathname, router]);
+
+  useEffect(() => {
+    if (locked) {
+      setCommandOpen(false);
+    }
+  }, [locked]);
+
+  useEffect(() => {
+    if (!locked) {
+      return;
+    }
+
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0) {
+        return;
+      }
+
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+
+      const target = event.target instanceof Element ? event.target.closest('a[href]') : null;
+
+      if (!(target instanceof HTMLAnchorElement)) {
+        return;
+      }
+
+      const url = new URL(target.href, window.location.href);
+
+      if (url.origin !== window.location.origin) {
+        return;
+      }
+
+      if (url.pathname === '/focus' || url.pathname.startsWith('/focus/')) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (pathname !== '/focus') {
+        router.replace('/focus');
+      }
+    };
+
+    document.addEventListener('click', onClick, true);
+
+    return () => {
+      document.removeEventListener('click', onClick, true);
+    };
+  }, [locked, pathname, router]);
 
   useEffect(() => {
     const stored = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
@@ -82,7 +173,11 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        setCommandOpen((value) => !value);
+
+        if (!locked) {
+          setCommandOpen((value) => !value);
+        }
+
         return;
       }
 
@@ -96,7 +191,7 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
     return () => {
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [commandOpen]);
+  }, [commandOpen, locked]);
 
   useEffect(() => {
     if (commandOpen) {
@@ -187,7 +282,11 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
     .toUpperCase();
 
   return (
-    <div className={railCollapsed ? 'app-shell is-collapsed' : 'app-shell'}>
+    <div
+      className={['app-shell', railCollapsed ? 'is-collapsed' : '', locked ? 'is-focus-locked' : '']
+        .filter(Boolean)
+        .join(' ')}
+    >
       <aside
         className={['app-sidebar', open ? 'is-open' : '', railCollapsed ? 'is-collapsed' : '']
           .filter(Boolean)
@@ -196,7 +295,13 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
         aria-label="Workspace navigation"
       >
         <div className="sidebar-brand">
-          <Link className="brand" href="/overview" onClick={() => setOpen(false)}>
+          <Link
+            className="brand"
+            href="/overview"
+            aria-disabled={locked || undefined}
+            tabIndex={locked ? -1 : undefined}
+            onClick={() => setOpen(false)}
+          >
             <span className="brand-mark" aria-hidden="true">
               <svg viewBox="0 0 24 24">
                 <path d="M4 19 12 4l8 15" />
@@ -216,11 +321,19 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
           </button>
         </div>
 
+        {locked ? (
+          <div className="sidebar-lock" role="status">
+            <span className="sidebar-lock-title">Focus session running</span>
+            <span className="sidebar-lock-copy">Stop the timer on Focus to unlock navigation.</span>
+          </div>
+        ) : null}
+
         <div className="sidebar-scroll">
           <nav aria-label="Main">
             <ul className="sidebar-nav">
               {primaryItems.map(({ href, label, icon }) => {
                 const current = isCurrent(pathname, href);
+                const blocked = locked && href !== '/focus';
 
                 return (
                   <li key={href}>
@@ -228,6 +341,8 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
                       className={current ? 'sidebar-link is-current' : 'sidebar-link'}
                       href={href}
                       aria-current={current ? 'page' : undefined}
+                      aria-disabled={blocked || undefined}
+                      tabIndex={blocked ? -1 : undefined}
                       onClick={() => setOpen(false)}
                     >
                       <SidebarIcon name={icon} size={18} />
@@ -241,11 +356,23 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
 
           <div className="sidebar-actions">
             <p className="sidebar-heading">New</p>
-            <Link className="sidebar-action" href="/goals/new" onClick={() => setOpen(false)}>
+            <Link
+              className="sidebar-action"
+              href="/goals/new"
+              aria-disabled={locked || undefined}
+              tabIndex={locked ? -1 : undefined}
+              onClick={() => setOpen(false)}
+            >
               <SidebarIcon name="plus" size={16} />
               New goal
             </Link>
-            <Link className="sidebar-action" href="/tasks/new" onClick={() => setOpen(false)}>
+            <Link
+              className="sidebar-action"
+              href="/tasks/new"
+              aria-disabled={locked || undefined}
+              tabIndex={locked ? -1 : undefined}
+              onClick={() => setOpen(false)}
+            >
               <SidebarIcon name="plus" size={16} />
               New task
             </Link>
@@ -299,11 +426,16 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
         />
       ) : null}
 
-      <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
+      <CommandPalette open={commandOpen && !locked} onClose={() => setCommandOpen(false)} />
 
       <div className="app-content">
         <div className="app-mobile-bar">
-          <Link className="mobile-brand" href="/overview">
+          <Link
+            className="mobile-brand"
+            href="/overview"
+            aria-disabled={locked || undefined}
+            tabIndex={locked ? -1 : undefined}
+          >
             <span className="brand-mark" aria-hidden="true">
               <svg viewBox="0 0 24 24">
                 <path d="M4 19 12 4l8 15" />
@@ -326,7 +458,13 @@ export function AppShell({ children, userName, userEmail }: AppShellProps) {
 
         <ToastProvider>
           <main id="main" className="app-main" tabIndex={-1}>
-            {children}
+            {locked && pathname !== '/focus' ? (
+              <div className="page" role="status">
+                <p className="page-lede">Focus mode is active. Returning to your timer.</p>
+              </div>
+            ) : (
+              children
+            )}
           </main>
         </ToastProvider>
       </div>
