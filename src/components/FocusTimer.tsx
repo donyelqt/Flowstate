@@ -84,7 +84,19 @@ export function FocusTimer({ tasks, initialActiveSession, initialSessions }: Foc
   const pickerValue = activeSession ? activeSession.taskId : selectedTaskId;
   const trackedRows = tasks
     .map((task) => ({ task, durationMs: trackedByTask[task.id] ?? 0 }))
-    .filter((row) => row.durationMs > 0);
+    .filter((row) => row.durationMs > 0)
+    .map((row) => ({
+      ...row,
+      share:
+        totalTrackedMs > 0 ? Math.max(4, Math.round((row.durationMs / totalTrackedMs) * 100)) : 0,
+    }));
+
+  const isActive = Boolean(activeSession);
+  const statusCopy = activeSession
+    ? `Focusing on ${activeTaskTitle}.`
+    : tasks.length === 0
+      ? 'Add a task to start tracking focused time.'
+      : 'Pick a task and start a focus session.';
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -151,82 +163,116 @@ export function FocusTimer({ tasks, initialActiveSession, initialSessions }: Foc
   };
 
   return (
-    <>
-      <section className="panel focus-panel" aria-labelledby="focus-timer-heading">
-        <div className="focus-head">
-          <div>
-            <h2 id="focus-timer-heading">Focus timer</h2>
-            <p className="focus-status">
-              {activeSession
-                ? `Focusing on ${activeTaskTitle}.`
-                : tasks.length === 0
-                  ? 'Add a task to start tracking focused time.'
-                  : 'Pick a task and start a focus session.'}
-            </p>
-          </div>
-          {activeSession ? (
-            <p
-              className="focus-timer"
-              role="timer"
-              aria-label="Elapsed focus time"
-              suppressHydrationWarning
-            >
-              {formatFocusTimer(getActiveFocusElapsedMs(activeSession, now))}
-            </p>
-          ) : null}
+    <div className="focus-quiet">
+      <section
+        className="focus-room"
+        data-active={isActive ? 'true' : 'false'}
+        aria-labelledby="focus-timer-heading"
+      >
+        <div className="focus-room-head">
+          <h2 id="focus-timer-heading">Focus timer</h2>
+          <p className="focus-state">{isActive ? 'Session running' : 'No active session'}</p>
         </div>
-
+        <p className="focus-status" aria-live="polite">
+          {statusCopy}
+        </p>
         {tasks.length === 0 ? (
-          <EmptyState
-            title="No tasks to focus on."
-            description="Create a task under a goal, then return here to start a focus session."
-            actionHref="/tasks/new"
-            actionLabel="Create a task"
-          />
+          <div className="focus-stage-empty">
+            <EmptyState
+              title="No tasks to focus on."
+              description="Create a task under a goal, then return here to start a focus session."
+              actionHref="/tasks/new"
+              actionLabel="Create a task"
+            />
+          </div>
         ) : (
-          <form className="focus-form" onSubmit={handleSubmit} noValidate>
-            {error ? (
-              <p className="form-error" role="alert">
-                {error}
+          <>
+            {activeSession ? (
+              <p
+                className="focus-timer"
+                role="timer"
+                aria-label="Elapsed focus time"
+                suppressHydrationWarning
+              >
+                {formatFocusTimer(getActiveFocusElapsedMs(activeSession, now))}
               </p>
-            ) : null}
-            <div className="focus-controls">
-              <div className="field">
-                <label className="field-label" htmlFor="focus-task">
-                  Task
-                </label>
-                <select
-                  id="focus-task"
-                  name="taskId"
-                  className="field-input"
-                  value={pickerValue}
-                  disabled={Boolean(activeSession) || pending}
-                  onChange={(event) => setSelectedTaskId(event.target.value)}
-                >
-                  {tasks.map((task) => (
-                    <option key={task.id} value={task.id}>
-                      {task.title}
-                      {task.isComplete ? ' (complete)' : ''}
-                    </option>
-                  ))}
-                </select>
+            ) : (
+              <p className="focus-timer focus-timer-idle" aria-hidden="true">
+                00:00:00
+              </p>
+            )}
+            <form className="focus-form" onSubmit={handleSubmit} noValidate>
+              {error ? (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              ) : null}
+              <div className="focus-controls">
+                <div className="field">
+                  <label className="field-label" htmlFor="focus-task">
+                    Task
+                  </label>
+                  <select
+                    id="focus-task"
+                    name="taskId"
+                    className="field-input"
+                    value={pickerValue}
+                    disabled={Boolean(activeSession) || pending}
+                    onChange={(event) => setSelectedTaskId(event.target.value)}
+                  >
+                    {tasks.map((task) => (
+                      <option key={task.id} value={task.id}>
+                        {task.title}
+                        {task.isComplete ? ' (complete)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button type="submit" className="btn-primary" disabled={pending}>
+                  {activeSession
+                    ? pending
+                      ? 'Stopping...'
+                      : 'Stop focus'
+                    : pending
+                      ? 'Starting...'
+                      : 'Start focus'}
+                </button>
               </div>
-              <button type="submit" className="btn-primary" disabled={pending}>
-                {activeSession
-                  ? pending
-                    ? 'Stopping...'
-                    : 'Stop focus'
-                  : pending
-                    ? 'Starting...'
-                    : 'Start focus'}
-              </button>
-            </div>
-          </form>
+            </form>
+          </>
         )}
       </section>
 
-      <div className="focus-columns">
-        <section className="panel" aria-labelledby="focus-history-heading">
+      <div className="focus-ledger">
+        <section className="panel focus-tracked-panel" aria-labelledby="focus-tracked-heading">
+          <div className="focus-panel-head">
+            <h2 className="section-title" id="focus-tracked-heading">
+              Tracked time
+            </h2>
+            <p className="focus-total">Total tracked: {formatFocusDuration(totalTrackedMs)}</p>
+          </div>
+          {trackedRows.length === 0 ? (
+            <p className="focus-empty-copy">Completed sessions roll up here by task.</p>
+          ) : (
+            <ul className="focus-tracked-list">
+              {trackedRows.map(({ task, durationMs, share }) => (
+                <li className="focus-tracked-row" key={task.id}>
+                  <div className="focus-tracked-line">
+                    <span className="focus-tracked-task">{task.title}</span>
+                    <span className="focus-tracked-duration">
+                      {formatFocusDuration(durationMs)}
+                    </span>
+                  </div>
+                  <div className="focus-bar" aria-hidden="true">
+                    <span style={{ width: `${share}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="panel focus-history-panel" aria-labelledby="focus-history-heading">
           <h2 className="section-title" id="focus-history-heading">
             Session history
           </h2>
@@ -252,26 +298,7 @@ export function FocusTimer({ tasks, initialActiveSession, initialSessions }: Foc
             </ul>
           )}
         </section>
-
-        <section className="panel" aria-labelledby="focus-tracked-heading">
-          <h2 className="section-title" id="focus-tracked-heading">
-            Tracked time
-          </h2>
-          {trackedRows.length === 0 ? (
-            <p className="focus-empty-copy">Completed sessions roll up here by task.</p>
-          ) : (
-            <ul className="focus-tracked-list">
-              {trackedRows.map(({ task, durationMs }) => (
-                <li className="focus-tracked-row" key={task.id}>
-                  <span className="focus-tracked-task">{task.title}</span>
-                  <span className="focus-tracked-duration">{formatFocusDuration(durationMs)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="focus-total">Total tracked: {formatFocusDuration(totalTrackedMs)}</p>
-        </section>
       </div>
-    </>
+    </div>
   );
 }
