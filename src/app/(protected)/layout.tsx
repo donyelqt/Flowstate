@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { AppShell } from '@/components/AppShell';
+import { focusModule } from '@/server/db/adapters/focus';
 import { getSessionUser } from '@/server/session';
 
 export const dynamic = 'force-dynamic';
@@ -17,8 +18,10 @@ export default async function ProtectedLayout({ children }: ProtectedLayoutProps
     redirect('/sign-in');
   }
 
+  const activeFocusSession = await focusModule.getActiveFocusSession(user.id).catch(() => null);
+
   return (
-    <AppShell userName={user.name} userEmail={user.email}>
+    <AppShell userName={user.name} userEmail={user.email} focusLocked={activeFocusSession !== null}>
       {children}
     </AppShell>
   );
