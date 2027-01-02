@@ -377,3 +377,74 @@
 - `tests/unit/focus.real.test.ts`
 - `tests/e2e/focus.spec.ts`
 **Estimated scope:** Medium
+
+## Task 27: Add weekly review week-range and aggregation helpers
+**Description:** Add pure helpers for Monday-Sunday UTC week ranges, previous and next week shifts, formatted week labels, and the weekly review aggregate from goals, tasks, and completed focus sessions. Include deterministic sorting and completion-rate calculation.
+**Acceptance criteria:**
+- [ ] A date resolves to the Monday-Sunday UTC week containing it.
+- [ ] Invalid dates fail, and week navigation shifts by exactly seven days.
+- [ ] Weekly focus time includes only completed sessions started in the selected week.
+- [ ] Summary covers tasks due in the week, completed due tasks, completion rate, and open tasks due by week end.
+- [ ] Goal rows include focus time, sessions, due tasks, completion, and total task progress.
+**Verification:**
+- [ ] Unit tests cover week ranges, shifts, labels, empty data, focus filtering, and goal aggregation with fixed dates.
+**Dependencies:** Tasks 2, 5, 23
+**Files likely touched:**
+- `src/lib/weeklyReview.ts`
+- `tests/unit/weeklyReview.test.ts`
+**Estimated scope:** Medium
+
+## Task 28: Add weekly review read module for goals, tasks, and focus sessions
+**Description:** Add a server read module that loads the signed-in user's goals, tasks, and completed focus sessions for the selected week and returns the weekly review aggregate. Scope every query by userId. Do not add schema changes.
+**Acceptance criteria:**
+- [ ] Reviews are scoped to the signed-in user's goals, tasks, and focus sessions.
+- [ ] Tasks include goal context for rollups and open-work lists.
+- [ ] Focus sessions cover only completed sessions started in the selected week.
+- [ ] Invalid week dates return VALIDATION_ERROR.
+- [ ] No schema or migration change is required.
+**Verification:**
+- [ ] Adapter tests with a fake database cover ownership, week filtering, and aggregation.
+**Dependencies:** Tasks 27, 10, 23
+**Files likely touched:**
+- `src/server/db/adapters/weeklyReview.ts`
+- `tests/unit/weeklyReview-adapter.test.ts`
+**Estimated scope:** Medium
+
+## Task 29: Build auth-gated /review page with week navigation, goal progress, open tasks, and navigation entry
+**Description:** Build the auth-gated /review page with week query support, previous/next/current week links, summary metrics, goal progress rows, open task carryover, empty and error states, and a Review entry in the sidebar and command palette. Follow Studio Wall design rules.
+**Acceptance criteria:**
+- [ ] /review redirects unauthenticated users to /sign-in.
+- [ ] Default shows the current Monday-Sunday week; `week` selects the containing week.
+- [ ] Previous, next, and current week links work.
+- [ ] Summary shows focus time, completed sessions, tasks due, completed due tasks, and completion rate.
+- [ ] Goal rows and open tasks render from real data.
+- [ ] Weekly review appears in sidebar and command palette.
+- [ ] Focus lock blocks review navigation while a session is running.
+**Verification:**
+- [ ] Component test and e2e review spec cover page states and week navigation.
+**Dependencies:** Tasks 28, 6, 25
+**Files likely touched:**
+- `src/app/(protected)/review/page.tsx`
+- `src/components/AppShell.tsx`
+- `src/components/CommandPalette.tsx`
+- `src/components/SidebarIcon.tsx`
+- `src/app/globals.css`
+**Estimated scope:** Large
+
+## Task 30: Cover weekly review dates, aggregation, page, and navigation flow with unit and e2e tests
+**Description:** Add deterministic unit tests for week ranges and review aggregation, a page render test, and an e2e test for auth gating, current week, previous/next navigation, summary metrics, goal rows, open tasks, and navigation entry.
+**Acceptance criteria:**
+- [ ] Fixed-date tests cover Monday-Sunday boundaries, cross-year weeks, and shifts.
+- [ ] Aggregation tests cover empty weeks, completed focus sessions, and goal rollups.
+- [ ] E2E covers auth redirect, week navigation, summary, goal rows, and open tasks.
+- [ ] Route appears in navigation and respects focus lock.
+- [ ] Coverage stays above thresholds.
+**Verification:**
+- [ ] `npm test -- --coverage`
+- [ ] Targeted Playwright review spec
+**Dependencies:** Tasks 27, 28, 29
+**Files likely touched:**
+- `tests/unit/weeklyReview.test.ts`
+- `tests/unit/weeklyReview-page.test.tsx`
+- `tests/e2e/review.spec.ts`
+**Estimated scope:** Medium
