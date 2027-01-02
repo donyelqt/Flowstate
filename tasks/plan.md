@@ -107,6 +107,20 @@ Build Flowstate MVP: auth, goals, milestones, tasks, daily plan, dashboard analy
 - [x] Focus route is auth-gated and reachable from navigation.
 - [x] Focus unit and e2e tests pass.
 
+### Phase 11: Weekly Review (post-MVP)
+- [ ] Task 27: Add weekly review week-range and aggregation helpers.
+- [ ] Task 28: Add weekly review read module for goals, tasks, and focus sessions.
+- [ ] Task 29: Build auth-gated /review page with week navigation, goal progress, open tasks, and navigation entry.
+- [ ] Task 30: Cover weekly review dates, aggregation, page, and navigation flow with unit and e2e tests.
+
+### Checkpoint: Weekly Review
+- [ ] Current week is Monday through Sunday and supports previous, next, and current week links.
+- [ ] Summary shows focus time, completed sessions, tasks due, completed due tasks, and completion rate.
+- [ ] Goal breakdown uses real tasks and completed focus sessions.
+- [ ] Open tasks due by week end are listed for carryover.
+- [ ] Review route is auth-gated and reachable from sidebar and command palette.
+- [ ] Weekly review unit and e2e tests pass.
+
 ## Risks and Mitigations
 | Risk | Impact | Mitigation |
 |---|---|---|
